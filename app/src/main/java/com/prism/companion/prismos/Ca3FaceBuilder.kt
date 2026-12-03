@@ -90,6 +90,14 @@ object Ca3FaceBuilder {
                 intArrayOf(0xFF07121F.toInt(), 0xFF174D72.toInt(), 0xFF68C5D5.toInt()),
                 intArrayOf(0xFF1B1010.toInt(), 0xFF70412E.toInt(), 0xFFE1A878.toInt()),
                 intArrayOf(0xFF080E19.toInt(), 0xFF283C6A.toInt(), 0xFF8AA5E8.toInt()),
+                intArrayOf(0xFF061B20.toInt(), 0xFF167C83.toInt(), 0xFF9CE8D8.toInt()),
+                intArrayOf(0xFF05070D.toInt(), 0xFF252B3A.toInt(), 0xFF8B93A7.toInt()),
+                intArrayOf(0xFF1A1018.toInt(), 0xFF78465F.toInt(), 0xFFF0B6C8.toInt()),
+                intArrayOf(0xFF071522.toInt(), 0xFF245B82.toInt(), 0xFFB7E6F5.toInt()),
+                intArrayOf(0xFF190B18.toInt(), 0xFF6A2858.toInt(), 0xFFE5A7D4.toInt()),
+                intArrayOf(0xFF171710.toInt(), 0xFF75633B.toInt(), 0xFFE7D6A0.toInt()),
+                intArrayOf(0xFF0C1017.toInt(), 0xFF3C4C58.toInt(), 0xFFC1D0D7.toInt()),
+                intArrayOf(0xFF1A0C18.toInt(), 0xFF804B48.toInt(), 0xFFF2B18B.toInt()),
             )
             val palette = palettes[paletteIndex.coerceIn(0, palettes.lastIndex)]
             val base = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -118,6 +126,19 @@ object Ca3FaceBuilder {
                 strokeWidth = 2.2f
             }
             canvas.drawRoundRect(RectF(left + 1f, top + 1f, left + 269f, top + 149f), 42f, 42f, rim)
+            val glassSheen = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                shader = LinearGradient(left, top, left + 210f, top + 145f,
+                    intArrayOf(0x66FFFFFF, 0x18FFFFFF, 0x00FFFFFF), null, Shader.TileMode.CLAMP)
+            }
+            canvas.drawRoundRect(RectF(left + 3f, top + 3f, left + 267f, top + 147f), 39f, 39f, glassSheen)
+            val highlight = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = 0x99FFFFFF.toInt()
+                style = Paint.Style.STROKE
+                strokeWidth = 2.4f
+                strokeCap = Paint.Cap.ROUND
+            }
+            canvas.drawLine(left + 24f, top + 5f, left + 105f, top + 5f, highlight)
+            canvas.drawLine(left + 244f, top + 24f, left + 255f, top + 43f, highlight)
             val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = 0x55FFFFFF
                 style = Paint.Style.STROKE
@@ -131,6 +152,81 @@ object Ca3FaceBuilder {
                     intArrayOf(0x5588DFFF, 0x2288DFFF, 0x00000000), null, Shader.TileMode.CLAMP)
             }
             canvas.drawCircle(95f, 375f, 115f, glow)
+
+            // Each preset gets a distinct, deterministic glass composition rather than
+            // only changing the gradient. These remain lightweight, static CA3 artwork.
+            val pattern = (seed % 6L).toInt()
+            val detail = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = (0x55 shl 24) or (palette[2] and 0x00FFFFFF)
+                style = Paint.Style.STROKE
+                strokeWidth = 2.1f
+            }
+            val softDetail = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = 0x35FFFFFF
+                style = Paint.Style.STROKE
+                strokeWidth = 1.4f
+            }
+            when (pattern) {
+                0 -> {
+                    for (i in 0..4) {
+                        val inset = i * 17f
+                        canvas.drawArc(RectF(-100f + inset, 170f + inset, 260f + inset, 530f + inset),
+                            205f, 145f, false, detail)
+                    }
+                }
+                1 -> {
+                    for (i in 0..6) {
+                        val radius = 22f + i * 19f
+                        canvas.drawCircle(82f + i * 29f, 290f - (i % 2) * 38f, radius, softDetail)
+                    }
+                    canvas.drawCircle(280f, 100f, 36f, detail)
+                }
+                2 -> {
+                    for (i in 0..3) {
+                        val y = 205f + i * 47f
+                        val panel = RectF(24f + i * 12f, y, 330f - i * 15f, y + 26f)
+                        canvas.drawRoundRect(panel, 13f, 13f, softDetail)
+                    }
+                }
+                3 -> {
+                    for (i in 0..5) {
+                        val x = -55f + i * 76f
+                        canvas.drawLine(x, 180f, x + 180f, 430f, detail)
+                    }
+                    canvas.drawArc(RectF(38f, 250f, 330f, 542f), 195f, 150f, false, softDetail)
+                }
+                4 -> {
+                    val droplets = arrayOf(
+                        floatArrayOf(70f, 265f, 24f), floatArrayOf(278f, 230f, 39f),
+                        floatArrayOf(180f, 365f, 54f), floatArrayOf(315f, 395f, 18f)
+                    )
+                    droplets.forEach { d ->
+                        val bubble = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                            shader = RadialGradient(d[0] - d[2] * 0.3f, d[1] - d[2] * 0.35f, d[2] * 1.5f,
+                                intArrayOf(0x66FFFFFF, 0x2288DFFF, 0x0877BBDD, 0x0077BBDD),
+                                null, Shader.TileMode.CLAMP)
+                        }
+                        canvas.drawCircle(d[0], d[1], d[2], bubble)
+                        canvas.drawCircle(d[0], d[1], d[2], softDetail)
+                    }
+                }
+                else -> {
+                    for (i in 0..7) {
+                        val x = 24f + i * 44f
+                        canvas.drawArc(RectF(x - 38f, 210f, x + 62f, 390f), 205f, 120f, false, detail)
+                    }
+                    canvas.drawRoundRect(RectF(34f, 300f, 334f, 365f), 30f, 30f, softDetail)
+                }
+            }
+            // A second offset lens creates a visible refraction/rim highlight at a glance.
+            val lens = RectF(190f, 48f, 350f, 190f)
+            val lensFill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                shader = RadialGradient(235f, 88f, 170f,
+                    intArrayOf(0x48FFFFFF, 0x1AFFFFFF, 0x00FFFFFF), null, Shader.TileMode.CLAMP)
+            }
+            canvas.drawOval(lens, lensFill)
+            canvas.drawOval(lens, softDetail)
+
             val png = ByteArrayOutputStream()
             bitmap.compress(Bitmap.CompressFormat.PNG, 100, png)
             return build(template, png.toByteArray(), accentIndex)

@@ -11,6 +11,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.DropdownMenu
@@ -154,13 +156,7 @@ fun FaceStudioScreen(vm: AppViewModel, nav: Nav) {
             } else Toast.makeText(context, "Could not read the selected face file.", Toast.LENGTH_LONG).show()
         }
     }
-    val templatePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) imageLoadScope.launch {
-            val imported = withContext(Dispatchers.IO) { vm.importCa3TemplateFromUri(uri) }
-            Toast.makeText(context, if (imported) "Official CA3 template imported and saved on this phone." else "Could not import this file. Choose boAt Crest base.apk or ca3_diy_01.bin.", Toast.LENGTH_LONG).show()
-        }
-    }
-    val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) imageLoadScope.launch {
             val bytes = withContext(Dispatchers.IO) {
                 runCatching {
@@ -201,20 +197,21 @@ fun FaceStudioScreen(vm: AppViewModel, nav: Nav) {
         }
         PText("On-phone preview using the phone clock.", PrismType.LabelSm, c.onSurfaceVariant, align = TextAlign.Center, modifier = Modifier.fillMaxWidth())
         WatchFaceCatalog(f) { preset -> vm.faceDraft = f.copy(name = preset.name, style = preset.style, background = preset.background, showTelemetry = true) }
-        PrismButton("Browse web watch-face images", {
-            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.freewatchfaces.com/compatibility-checker")))
+        PrismButton("Explore Liquid Glass design inspiration", {
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://liquidglassdesign.com/ui")))
         }, kind = ButtonKind.Secondary, icon = PIcon.Language)
-        PText("Third-party gallery: choose an image face compatible with boAt, download the image, then import it below. These are image backgrounds, not Wear OS face binaries.", PrismType.LabelSm, c.onSurfaceVariant)
+        PText("Web galleries are used for visual inspiration. PRISM creates its own WA37V1-compatible CA3 artwork; third-party Wear OS or Zepp face packages cannot be installed on this watch.", PrismType.LabelSm, c.onSurfaceVariant)
         SectionLabel("Phone preview style only")
         PillChoice(listOf("Digital", "Analog", "Minimal"), f.style, { vm.faceDraft = f.copy(style = it) })
         GlassCard {
             PText("Customize surface", PrismType.TitleMd)
             PText("Background palette · preview and generated Liquid Glass face", PrismType.BodyMd, c.onSurfaceVariant)
-            Row(horizontalArrangement = Arrangement.spacedBy(Space.Md)) {
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Space.Md)) {
                 listOf(
-                    Color(0xFFFFFFFF), Color(0xFFF0F3F7), Color(0xFFDCEBE8), Color(0xFFD9DEE5),
-                    Color(0xFFE8E4F2), Color(0xFFE3EDF4), Color(0xFF17191E), Color(0xFF101C2C),
-                    Color(0xFF26282C), Color(0xFF0B1020),
+                    Color(0xFF6B91A8), Color(0xFF8D6FAE), Color(0xFF8ABEB0), Color(0xFFB8C5D4),
+                    Color(0xFFD19BC8), Color(0xFF68C5D5), Color(0xFFE1A878), Color(0xFF8AA5E8),
+                    Color(0xFF9CE8D8), Color(0xFF8B93A7), Color(0xFFF0B6C8), Color(0xFFB7E6F5),
+                    Color(0xFFE5A7D4), Color(0xFFE7D6A0), Color(0xFFC1D0D7), Color(0xFFF2B18B),
                 ).forEachIndexed { i, col ->
                     Box(Modifier.size(32.dp).clip(CircleShape).background(col).border(if (f.background == i) 2.dp else 1.dp, if (f.background == i) c.primary else c.outlineVariant, CircleShape).clickable { vm.faceDraft = f.copy(background = i) })
                 }
@@ -248,14 +245,13 @@ fun FaceStudioScreen(vm: AppViewModel, nav: Nav) {
         }
         GlassCard {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                PText("CA3 face template", PrismType.TitleMd)
-                StatusPill(if (vm.ca3TemplateImported) "Imported" else "Required", if (vm.ca3TemplateImported) Tone.Success else Tone.Warning)
+                PText("Official CA3 engine", PrismType.TitleMd)
+                StatusPill(if (vm.ca3TemplateImported) "Built-in · Ready" else "Preparing…", if (vm.ca3TemplateImported) Tone.Success else Tone.Warning)
             }
-            PText("Choose the official boAt Crest base.apk or an extracted ca3_diy_01.bin. PRISM extracts, validates and saves the template privately on this phone; you only need to do this once.", PrismType.BodyMd, c.onSurfaceVariant)
-            PrismButton("Import boAt Crest APK / CA3 file", { templatePicker.launch(arrayOf("*/*")) }, kind = ButtonKind.Secondary)
+            PText("The official boAt WA37V1 CA3 template is bundled inside PRISM and prepared automatically. No boAt Crest APK, manual file import or internet connection is required.", PrismType.BodyMd, c.onSurfaceVariant)
         }
         if (!canApply) UnavailableBanner("Connect to a WA37V1 and wait for its Nordic UART handshake before installing a face.")
-        else if (!vm.ca3TemplateImported) UnavailableBanner("Import the CA3 template once to enable generated liquid-glass faces and custom photo faces.")
+        else if (!vm.ca3TemplateImported) UnavailableBanner("PRISM is preparing its built-in CA3 template. Wait a moment, then install your selected face.")
         Row(horizontalArrangement = Arrangement.spacedBy(Space.Md)) {
             PrismButton("Save Favourite", { vm.saveFace(true) }, Modifier.weight(1f), icon = PIcon.Heart, kind = ButtonKind.Secondary)
             PrismButton("Create from photo", { imagePicker.launch(arrayOf("image/*")) }, Modifier.weight(1f), icon = PIcon.Sync, enabled = canApply && vm.ca3TemplateImported)

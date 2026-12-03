@@ -4,13 +4,13 @@
 
 | Check | Result |
 |---|---|
-| Latest fully green APK workflow | [Run 47035313256](https://github.com/scrolltrapsboy-commits/PRISM/actions/runs/47035313256) |
-| Verified commit | 0545fe2f3902261cc820fb903e0418063670bf04 |
-| Debug APK artifact | PRISM-Companion-Debug-APK · artifact ID 15686067755 |
-| APK size | 17,048,174 bytes |
+| Latest fully green APK workflow | [Run 47035390247](https://github.com/scrolltrapsboy-commits/PRISM/actions/runs/47035390247) |
+| Verified commit | 3f916a276ee1af42837c2f4f6bef155eb78c31c2 |
+| Debug APK artifact | PRISM-Companion-Debug-APK · artifact ID 15685382868 |
+| APK size | 17,048,174 bytes |\n| APK SHA-256 | 9b04f699c6af2b21152793af6b1554a348281a21c4b91c9284a0c2d55ae1f173 |
 | Kotlin compilation / assembleDebug | **Passed** |
 | Unit tests | **Passed** |
-| Latest second-by-second face-preview refinement | Separate CI run [47035390247](https://github.com/scrolltrapsboy-commits/PRISM/actions/runs/47035390247) was still running when this report was updated |
+| Latest second-by-second face-preview refinement | Included in the latest green build |
 | Gradle wrapper JAR | Absent in source; workflow regenerates the official wrapper using Gradle 8.9 |
 
 ## Implemented

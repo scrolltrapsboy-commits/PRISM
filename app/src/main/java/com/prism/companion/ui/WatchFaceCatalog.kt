@@ -28,8 +28,8 @@ data class FacePreset(
 )
 
 val PrismFacePresets = listOf(
-    FacePreset("Cricket Score", "Digital", 0, "Original boAt Crest CA3 cricket artwork", "cricket_bg_ca3.bmp"),
-    FacePreset("Football Score", "Digital", 5, "Original boAt Crest CA3 football artwork", "football_ca3.bmp"),
+    FacePreset("Cricket Theme", "Digital", 0, "Original boAt Crest CA3 cricket artwork", "cricket_bg_ca3.bmp"),
+    FacePreset("Football Theme", "Digital", 5, "Original boAt Crest CA3 football artwork", "football_ca3.bmp"),
     FacePreset("Liquid Glass · Arctic Veil", "Digital", 11, "Cyan glass ribbons over midnight AMOLED"),
     FacePreset("Liquid Glass · Obsidian Flow", "Minimal", 9, "Smoked black glass with silver refraction"),
     FacePreset("Liquid Glass · Aurora Prism", "Digital", 8, "Teal aurora layers and luminous glass"),

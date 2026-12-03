@@ -105,11 +105,14 @@ fun PrismScreen(
 @Composable
 private fun Modifier.verticalScrollCompat(): Modifier = this.verticalScroll(rememberScrollState())
 
-/** Ticks every 20s so previews show the phone clock. This is the phone's time, not the watch's. */
+/** Ticks the phone clock for local previews; seconds are enabled only on request. */
 @Composable
-fun rememberNow(): State<Date> {
+fun rememberNow(tickSeconds: Boolean = false): State<Date> {
     val s = remember { mutableStateOf(Date()) }
-    LaunchedEffect(Unit) { while (true) { s.value = Date(); delay(20_000) } }
+    LaunchedEffect(tickSeconds) {
+        val interval = if (tickSeconds) 1_000L else 20_000L
+        while (true) { s.value = Date(); delay(interval) }
+    }
     return s
 }
 

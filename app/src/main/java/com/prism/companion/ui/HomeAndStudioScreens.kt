@@ -168,7 +168,7 @@ fun FaceStudioScreen(vm: AppViewModel, nav: Nav) {
         WatchFaceCatalog(f) { preset -> vm.faceDraft = f.copy(name = preset.name, style = preset.style, background = preset.background, showTelemetry = true) }
         PrismButton("Browse web watch-face artwork", {
             context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.freewatchfaces.com/compatibility-checker")))
-        }, kind = ButtonKind.Secondary, icon = PIcon.Globe)
+        }, kind = ButtonKind.Secondary, icon = PIcon.Language)
         PText("Choose boAt-compatible image artwork in the browser, download it, then use Create from photo below.", PrismType.LabelSm, c.onSurfaceVariant)
         PillChoice(listOf("Digital", "Analog", "Minimal"), f.style, { vm.faceDraft = f.copy(style = it) })
         GlassCard {

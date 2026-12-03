@@ -43,7 +43,7 @@ object Ca3FaceBuilder {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(imageBytes, 0, imageBytes.size, bounds)
         var sample = 1
-        while (bounds.outWidth / (sample * 2) >= 368 && bounds.outHeight / (sample * 2) >= 448) sample *= 2
+        while (bounds.outWidth / (sample * 2) > 736 || bounds.outHeight / (sample * 2) > 896) sample *= 2
         val options = BitmapFactory.Options().apply { inSampleSize = sample; inPreferredConfig = Bitmap.Config.ARGB_8888 }
         val source = BitmapFactory.decodeByteArray(imageBytes, 0, imageBytes.size, options)
             ?: throw IllegalArgumentException("The selected image could not be decoded")

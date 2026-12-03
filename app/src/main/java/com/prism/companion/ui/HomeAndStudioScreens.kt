@@ -227,13 +227,19 @@ fun DropdownField(value: String, options: List<String>, onSelect: (String) -> Un
 @Composable
 fun BootStudioScreen(vm: AppViewModel, nav: Nav) {
     val c = Prism.colors
+    val s by vm.bleState.collectAsStateWithLifecycle()
+    val prismVerified = s.protocolReady && s.profile == DeviceProfile.KAHA_WA37V1_CANDIDATE
     val caps by vm.capabilities.collectAsStateWithLifecycle()
     val b = vm.bootDraft
     var playing by remember { mutableStateOf(true) }
     val canTransfer = caps.firstOrNull { it.id == CapabilityId.BOOT_ANIMATION_TRANSFER }?.usable == true
-    PrismScreen("Boot Studio", nav, route = Routes.BOOT_STUDIO, showBack = false, trailing = {
+    PrismScreen("Boot Studio", nav, route = Routes.BOOT_STUDIO, showBack = false, showPrismStudio = prismVerified, trailing = {
         RoundIconButton(PIcon.Palette, "Appearance", { nav.go(Routes.APPEARANCE) })
     }) {
+        if (!prismVerified) {
+            UnavailableBanner("Boot animation tools are reserved for a verified WA37V1 command channel. Connect your PRISM watch first.")
+            return@PrismScreen
+        }
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             WatchBezel(size = 240.dp) { BootAnimationPreview(b, vm.bootPlayKey, playing, 240.dp) }
         }
@@ -279,10 +285,16 @@ fun LabeledSlider(label: String, valueText: String, value: Float, range: ClosedF
 @Composable
 fun AnimPreviewScreen(vm: AppViewModel, nav: Nav) {
     val c = Prism.colors
+    val s by vm.bleState.collectAsStateWithLifecycle()
+    val prismVerified = s.protocolReady && s.profile == DeviceProfile.KAHA_WA37V1_CANDIDATE
     val caps by vm.capabilities.collectAsStateWithLifecycle()
     val canTransfer = caps.firstOrNull { it.id == CapabilityId.BOOT_ANIMATION_TRANSFER }?.usable == true
     var playing by remember { mutableStateOf(true) }
-    PrismScreen("Full-Screen Preview", nav, trailing = { PText("Edit", PrismType.LabelLg, modifier = Modifier.clickable { nav.back() }.padding(Space.Sm)) }, subtitle = "Preview · on this phone only") {
+    PrismScreen("Full-Screen Preview", nav, showPrismStudio = prismVerified, trailing = { PText("Edit", PrismType.LabelLg, modifier = Modifier.clickable { nav.back() }.padding(Space.Sm)) }, subtitle = "Preview · on this phone only") {
+        if (!prismVerified) {
+            UnavailableBanner("This PRISM-only preview is available after the WA37V1 command handshake is verified.")
+            return@PrismScreen
+        }
         BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             val size = minOf(maxWidth, 320.dp)
             WatchBezel(size = size) { BootAnimationPreview(vm.bootDraft, vm.bootPlayKey, playing, size) }

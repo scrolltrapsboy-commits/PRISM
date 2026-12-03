@@ -12,9 +12,9 @@ data class WatchGeometry(
     companion object {
         fun infer(model: String?, name: String?): WatchGeometry {
             val value = listOfNotNull(model, name).joinToString(" ").lowercase(Locale.ROOT)
-            val roundHints = listOf("round", "circular", "samsung", "galaxy watch", "pixel watch", "amazfit gtr", "garmin")
+            val roundHints = listOf("round", "circular", "galaxy watch", "pixel watch", "amazfit gtr")
             val squareHints = listOf("square", "apple watch", "fitbit versa", "fitbit sense")
-            val rectangularHints = listOf("rectangular", "boAt", "noise", "fire-boltt", "fastrack", "mi band")
+            val rectangularHints = listOf("rectangular", "ultima prism", "noise colorfit", "fire-boltt", "fastrack", "mi band")
             return when {
                 roundHints.any { value.contains(it) } -> WatchGeometry(WatchShape.ROUND, 1f, "Model/name hint")
                 squareHints.any { value.contains(it) } -> WatchGeometry(WatchShape.SQUARE, 1f, "Model/name hint")

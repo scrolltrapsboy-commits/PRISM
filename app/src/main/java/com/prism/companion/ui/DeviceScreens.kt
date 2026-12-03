@@ -18,6 +18,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.prism.companion.AppViewModel
 import com.prism.companion.bluetooth.LinkState
 import com.prism.companion.bluetooth.Uuids
+import com.prism.companion.bluetooth.WatchDiscovery
+import com.prism.companion.capabilities.WatchGeometry
+import com.prism.companion.capabilities.WatchShape
 import com.prism.companion.capabilities.CapabilityId
 import com.prism.companion.capabilities.DeviceProfile
 import com.prism.companion.capabilities.SupportLevel
@@ -276,6 +279,51 @@ fun SyncScreen(vm: AppViewModel, nav: Nav) {
     }
 }
 
+// Adaptive identity preview: geometry follows detected model hints; unknown shapes stay explicitly unclassified.
+@Composable
+private fun WatchIdentityPreview(name: String?, manufacturer: String?, model: String?) {
+    val c = Prism.colors
+    val geometry = remember(name, manufacturer, model) {
+        WatchGeometry.infer(listOfNotNull(manufacturer, model).joinToString(" "), name)
+    }
+    val shape = when (geometry.shape) {
+        WatchShape.ROUND -> androidx.compose.foundation.shape.CircleShape
+        WatchShape.SQUARE -> androidx.compose.foundation.shape.RoundedCornerShape(24.dp)
+        WatchShape.RECTANGULAR, WatchShape.UNKNOWN -> androidx.compose.foundation.shape.RoundedCornerShape(28.dp)
+    }
+    val ratio = when (geometry.shape) {
+        WatchShape.ROUND, WatchShape.SQUARE, WatchShape.UNKNOWN -> 1f
+        WatchShape.RECTANGULAR -> geometry.screenAspectRatio
+    }
+    val brand = WatchDiscovery.brandHint(name, manufacturer)
+    GlassCard {
+        PText("Connected watch", PrismType.TitleMd)
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            Box(
+                Modifier.width(176.dp).aspectRatio(ratio)
+                    .background(c.onSurface.copy(alpha = 0.92f), shape)
+                    .padding(9.dp)
+                    .background(c.surface, shape),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                    PText(brand, PrismType.LabelMd, c.onSurfaceVariant)
+                    PText(model ?: name ?: "Smartwatch", PrismType.TitleMd)
+                }
+            }
+        }
+        PText(
+            when (geometry.shape) {
+                WatchShape.ROUND -> "Round display · detected from model information"
+                WatchShape.SQUARE -> "Square display · detected from model information"
+                WatchShape.RECTANGULAR -> "Rectangular display · detected from model information"
+                WatchShape.UNKNOWN -> "Display shape not identified yet"
+            },
+            PrismType.LabelSm, c.onSurfaceVariant
+        )
+    }
+}
+
 // 16 ─────────────────────────────────────────────────── Device information
 @Composable
 fun DeviceInfoScreen(vm: AppViewModel, nav: Nav) {
@@ -286,6 +334,7 @@ fun DeviceInfoScreen(vm: AppViewModel, nav: Nav) {
     val nr = "Not reported"
     PrismScreen("Device Information", nav, route = Routes.DEVICE_INFO, showBack = false, showPrismStudio = prismVerified, subtitle = s.name ?: if (d.demoMode) "Demo device" else "No watch connected") {
         if (d.demoMode) UnavailableBanner("Demo mode: the device is simulated and no fields are read from hardware.")
+        if (s.isConnected) WatchIdentityPreview(s.name, s.info.manufacturer, s.info.model)
         GlassCard {
             InfoRow("Watch model", s.info.model ?: nr)
             RowDivider(); InfoRow("Manufacturer", s.info.manufacturer ?: nr)

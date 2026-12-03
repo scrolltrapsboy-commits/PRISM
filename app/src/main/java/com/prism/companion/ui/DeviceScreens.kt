@@ -295,12 +295,13 @@ private fun WatchIdentityPreview(name: String?, manufacturer: String?, model: St
     val geometry = remember(name, manufacturer, model) {
         WatchGeometry.infer(listOfNotNull(manufacturer, model).joinToString(" "), name)
     }
-    val shape = when (geometry.shape) {
+    var selectedShape by remember(name, manufacturer, model) { mutableStateOf(geometry.shape) }
+    val shape = when (selectedShape) {
         WatchShape.ROUND -> androidx.compose.foundation.shape.CircleShape
         WatchShape.SQUARE -> androidx.compose.foundation.shape.RoundedCornerShape(24.dp)
         WatchShape.RECTANGULAR, WatchShape.UNKNOWN -> androidx.compose.foundation.shape.RoundedCornerShape(28.dp)
     }
-    val ratio = when (geometry.shape) {
+    val ratio = when (selectedShape) {
         WatchShape.ROUND, WatchShape.SQUARE, WatchShape.UNKNOWN -> 1f
         WatchShape.RECTANGULAR -> geometry.screenAspectRatio
     }
@@ -322,13 +323,19 @@ private fun WatchIdentityPreview(name: String?, manufacturer: String?, model: St
             }
         }
         PText(
-            when (geometry.shape) {
-                WatchShape.ROUND -> "Round display · detected from model information"
-                WatchShape.SQUARE -> "Square display · detected from model information"
-                WatchShape.RECTANGULAR -> "Rectangular display · detected from model information"
-                WatchShape.UNKNOWN -> "Display shape not identified yet"
-            },
+            when (selectedShape) {
+                WatchShape.ROUND -> "Round display"
+                WatchShape.SQUARE -> "Square display"
+                WatchShape.RECTANGULAR -> "Rectangular display"
+                WatchShape.UNKNOWN -> "Display shape not identified"
+            } + if (geometry.shape == WatchShape.UNKNOWN) " · choose the correct shape below" else " · model-based suggestion",
             PrismType.LabelSm, c.onSurfaceVariant
+        )
+        DropdownField(
+            selectedShape.name.lowercase().replaceFirstChar { it.uppercase() },
+            listOf("ROUND", "SQUARE", "RECTANGULAR", "UNKNOWN"),
+            { selectedShape = runCatching { WatchShape.valueOf(it) }.getOrDefault(WatchShape.UNKNOWN) },
+            Modifier.fillMaxWidth()
         )
     }
 }

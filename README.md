@@ -60,6 +60,10 @@ The WA37V1 Nordic UART implementation follows the public reverse-engineering not
 - Physical-watch validation of generated/photo face transfer, automatic face activation and expanded notification delivery. The BLE protocol is reverse-engineered, not an official boAt SDK.
 - Bluetooth calling is not implemented as an audio bridge in this app. For WA37V1, pair the separate Classic Bluetooth Hands-Free/Calls profile in Android settings; the watch firmware must expose that profile. VoIP call audio/control also depends on the Android dialer/VoIP app and OEM Telecom implementation.
 
+## boAt Crest feature parity
+
+See [BOAT_CREST_FEATURE_PARITY.md](docs/BOAT_CREST_FEATURE_PARITY.md) for the source-APK resource audit, current PRISM implementation status, and exact remaining WA37V1 protocol requirements.
+
 ## Universal watch platform
 
 The universal capability-driven dashboard, watch-only discovery, adaptive watch geometry, charting, adapter tiers, compatibility limits and release criteria are specified in [docs/UNIVERSAL_WATCH_PLATFORM_SPEC.md](docs/UNIVERSAL_WATCH_PLATFORM_SPEC.md). Current code includes conservative watch-candidate filtering, per-device dashboard capability filtering, and a model-hint-based watch-shape preview. Full brand-specific integrations and physical-device validation remain separate work; a BLE scan result does not mean every brand feature is supported.

@@ -17,6 +17,12 @@ enum class SupportLevel(val label: String) {
 
 data class Capability(val id: CapabilityId, val title: String, val level: SupportLevel, val note: String) {
     val usable: Boolean get() = level == SupportLevel.VERIFIED || level == SupportLevel.AVAILABLE
+    /** Only genuinely available features belong on the connected-watch dashboard. */
+    val showOnDashboard: Boolean get() = usable && id !in setOf(
+        CapabilityId.DEVICE_INFO, CapabilityId.NORDIC_UART,
+        CapabilityId.PRISM_OS_HANDSHAKE, CapabilityId.BOOT_ANIMATION_TRANSFER,
+        CapabilityId.FIRMWARE_UPDATE
+    )
 }
 
 /** What has actually been observed from the connected device. */
@@ -80,6 +86,8 @@ object CapabilityEngine {
             Capability(CapabilityId.PRISM_OS_HANDSHAKE, "WA37V1 command handshake", if (o.protocolHandshake) SupportLevel.VERIFIED else if (o.servicesDiscovered && Uuids.NORDIC_UART_SERVICE in o.services) SupportLevel.AVAILABLE else if (o.servicesDiscovered) SupportLevel.UNSUPPORTED else SupportLevel.UNKNOWN, if (o.protocolHandshake) "Documented WA37V1 handshake acknowledged by the watch." else "Not verified yet; a device name alone is not proof."),
         )
     }
+
+    fun dashboard(o: Observed): List<Capability> = evaluate(o).filter { it.showOnDashboard }
 
     fun has(list: List<Capability>, id: CapabilityId): Boolean = list.firstOrNull { it.id == id }?.usable == true
 }

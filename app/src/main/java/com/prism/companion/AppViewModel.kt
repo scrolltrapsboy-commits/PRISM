@@ -281,7 +281,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val draft = faceDraft
         val accent = draft.accent
         viewModelScope.launch(Dispatchers.Default) {
-            runCatching { Ca3FaceBuilder.build(ca3TemplateFile.readBytes(), imageBytes, accent, brightness, contrast, saturation, draft.imageZoom, draft.imageOffsetX, draft.imageOffsetY) }
+            runCatching { Ca3FaceBuilder.build(ca3TemplateFile.readBytes(), imageBytes, accent, brightness, contrast, saturation, draft.imageZoom, draft.imageOffsetX, draft.imageOffsetY, draft.glassOpacity) }
                 .onSuccess { bytes -> withContext(Dispatchers.Main) { uploadWatchFaceFile(bytes) } }
                 .onFailure { log("ERROR", "Could not build custom face: ${it.message}") }
         }

@@ -15,11 +15,13 @@ import com.prism.companion.capabilities.CapabilityEngine
 import com.prism.companion.core.DemoData
 import com.prism.companion.core.Reading
 import com.prism.companion.core.Source
+import com.prism.companion.prismos.Ca3FaceBuilder
 import com.prism.companion.storage.*
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import java.util.UUID
+import java.io.File
 
 class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val store = PrismStore(app)
@@ -40,6 +42,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var faceDraft by mutableStateOf(WatchFaceDesign(newId(), "Pure Glass Digital", "Digital", 0, true))
     var bootDraft by mutableStateOf(defaultBoot())
     var bootPlayKey by mutableStateOf(0)
+    private val ca3TemplateFile = File(app.filesDir, "ca3_diy_01.bin")
+    var ca3TemplateImported by mutableStateOf(ca3TemplateFile.isFile)
 
     init {
         ble.refreshAdapter()
@@ -101,6 +105,22 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun stopLiveSteps() = ble.stopLiveSteps()
     fun sendTestNotification() = ble.sendTestNotification()
     fun uploadWatchFaceFile(bytes: ByteArray) = ble.uploadWatchFaceFile(bytes)
+    fun importCa3Template(bytes: ByteArray): Boolean = runCatching {
+        Ca3FaceBuilder.validateTemplate(bytes)
+        ca3TemplateFile.writeBytes(bytes)
+        ca3TemplateImported = true
+        log("INFO", "Compatible CA3 face template imported")
+        true
+    }.getOrElse {
+        log("ERROR", "CA3 template rejected: ${it.message}")
+        false
+    }
+    fun createAndUploadFace(imageBytes: ByteArray) {
+        if (!ca3TemplateFile.isFile) return log("ERROR", "Import the official CA3 template before creating a photo face")
+        runCatching { Ca3FaceBuilder.build(ca3TemplateFile.readBytes(), imageBytes, faceDraft.accent) }
+            .onSuccess { uploadWatchFaceFile(it) }
+            .onFailure { log("ERROR", "Could not build custom face: ${it.message}") }
+    }
     fun forgetWatch() {
         ble.disconnect()
         viewModelScope.launch { store.clearDevices() }

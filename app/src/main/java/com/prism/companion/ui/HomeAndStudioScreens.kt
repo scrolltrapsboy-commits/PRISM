@@ -115,6 +115,7 @@ fun FaceStudioScreen(vm: AppViewModel, nav: Nav) {
             }
         }
         PText("On-phone preview using the phone clock.", PrismType.LabelSm, c.onSurfaceVariant, align = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+        WatchFaceCatalog(f) { preset -> vm.faceDraft = f.copy(name = preset.name, style = preset.style, background = preset.background, showTelemetry = true) }
         PillChoice(listOf("Digital", "Analog", "Minimal"), f.style, { vm.faceDraft = f.copy(style = it) })
         GlassCard {
             PText("Customize surface", PrismType.TitleMd)

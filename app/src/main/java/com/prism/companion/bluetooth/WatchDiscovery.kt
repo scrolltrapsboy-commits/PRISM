@@ -19,8 +19,7 @@ object WatchDiscovery {
         val normalized = name?.trim()?.lowercase(Locale.ROOT).orEmpty()
         if (normalized.isBlank()) return false
         // Battery and Device Information alone are common on earbuds and other peripherals.
-        return wearableWords.any { normalized.contains(it) } &&
-            (Uuids.BATTERY_SERVICE in services || Uuids.DEVICE_INFO_SERVICE in services || wearableWords.any { normalized.contains(it) })
+        return wearableWords.any { normalized.contains(it) }
     }
 
     fun brandHint(name: String?, manufacturer: String? = null): String {

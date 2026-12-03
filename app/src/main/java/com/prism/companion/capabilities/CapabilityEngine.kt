@@ -74,7 +74,7 @@ object CapabilityEngine {
             Capability(CapabilityId.SLEEP, "Sleep", unknownData, "No documented characteristic."),
             Capability(CapabilityId.SPO2, "SpO2", unknownData, "Shown only if exposed and verified."),
             Capability(CapabilityId.NOTIFICATION_MIRROR, "Notification delivery to watch", SupportLevel.UNSUPPORTED, NO_PROTOCOL),
-            Capability(CapabilityId.WATCH_FACE_TRANSFER, "Watch-face transfer", SupportLevel.UNSUPPORTED, NO_PROTOCOL),
+            Capability(CapabilityId.WATCH_FACE_TRANSFER, "Watch-face file transfer", if (o.protocolHandshake) SupportLevel.AVAILABLE else if (o.servicesDiscovered) SupportLevel.UNSUPPORTED else SupportLevel.UNKNOWN, if (o.protocolHandshake) "WA37V1 command channel acknowledged; accepts validated CA3 face files using 02 8E." else "Requires a verified WA37V1 Nordic UART handshake."),
             Capability(CapabilityId.BOOT_ANIMATION_TRANSFER, "Boot-animation transfer", SupportLevel.UNSUPPORTED, NO_PROTOCOL),
             Capability(CapabilityId.FIRMWARE_UPDATE, "Firmware update", SupportLevel.UNSUPPORTED, "No verified update mechanism."),
             Capability(CapabilityId.PRISM_OS_HANDSHAKE, "WA37V1 command handshake", if (o.protocolHandshake) SupportLevel.VERIFIED else if (o.servicesDiscovered && Uuids.NORDIC_UART_SERVICE in o.services) SupportLevel.AVAILABLE else if (o.servicesDiscovered) SupportLevel.UNSUPPORTED else SupportLevel.UNKNOWN, if (o.protocolHandshake) "Documented WA37V1 handshake acknowledged by the watch." else "Not verified yet; a device name alone is not proof."),

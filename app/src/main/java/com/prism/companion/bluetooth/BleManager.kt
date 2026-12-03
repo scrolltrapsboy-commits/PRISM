@@ -58,7 +58,8 @@ data class BleState(
         get() = Observed(
             connected = link == LinkState.CONNECTED, servicesDiscovered = servicesDiscovered, services = services,
             batteryRead = battery != null, heartRateSeen = heartRate != null,
-            deviceInfoRead = info != DeviceInfo(), protocolHandshake = protocolReady,
+            stepsSeen = liveSteps != null, deviceInfoRead = info != DeviceInfo(),
+            protocolHandshake = protocolReady,
         )
     val profile: DeviceProfile get() = CapabilityEngine.identify(name, services, info.manufacturer)
     val isConnected: Boolean get() = link == LinkState.CONNECTED

@@ -204,7 +204,6 @@ val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.Open
             }
         }
         PText("On-phone preview using the phone clock.", PrismType.LabelSm, c.onSurfaceVariant, align = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-        WatchFaceCatalog(f) { preset -> vm.faceDraft = f.copy(name = preset.name, style = preset.style, background = preset.background, showTelemetry = true) }
         GlassCard {
             PText("Customize surface", PrismType.TitleMd)
             PText("Background palette · preview and generated Liquid Glass face", PrismType.BodyMd, c.onSurfaceVariant)
@@ -246,6 +245,7 @@ val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.Open
             PrismTextField(f.name, { vm.faceDraft = f.copy(name = it.take(32)) }, "Design name")
         }
 
+        WatchFaceCatalog(f) { preset -> vm.faceDraft = f.copy(name = preset.name, style = preset.style, background = preset.background, showTelemetry = true) }
         SectionLabel("PRISM Cloud Faces")
         var cloudFaces by remember { mutableStateOf<List<CloudFace>>(emptyList()) }
         var cloudLoading by remember { mutableStateOf(true) }

@@ -4,6 +4,9 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+val appVersionCode = providers.gradleProperty("versionCode").orNull?.toIntOrNull() ?: 1
+val appVersionName = providers.gradleProperty("versionName").orNull ?: "1.0.0"
+
 android {
     namespace = "com.prism.companion"
     compileSdk = 35
@@ -12,13 +15,27 @@ android {
         applicationId = "com.prism.companion"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = appVersionCode
+        versionName = appVersionName
     }
 
+    signingConfigs {
+        create("release") {
+            val keyPath = System.getenv("PRISM_RELEASE_KEYSTORE_PATH")
+            if (!keyPath.isNullOrBlank()) {
+                storeFile = file(keyPath)
+                storePassword = System.getenv("PRISM_RELEASE_STORE_PASSWORD")
+                keyAlias = System.getenv("PRISM_RELEASE_KEY_ALIAS")
+                keyPassword = System.getenv("PRISM_RELEASE_KEY_PASSWORD")
+            }
+        }
+    }
     buildTypes {
         debug { isMinifyEnabled = false }
-        release { isMinifyEnabled = false }
+        release {
+            isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("release")
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

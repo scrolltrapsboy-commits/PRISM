@@ -15,7 +15,7 @@
 | 11 | 11_watch_settings | `WatchSettingsScreen` | local preview only; "Forget watch" instead of reset |
 | 12 | 12_notifications_centre | `NotificationsScreen` | explicit Android notification-listener permission; per-app switches; supported app forwarding over verified UART |
 | 13 | 13_health_dashboard | `HealthScreen` | standard/live WA37V1 HR and steps when received; one-minute local HR history; unsupported metrics never fabricated |
-| 14 | 14_sports_and_activity | `SportsScreen` | modes unverified; history unavailable |
+| 14 | 14_sports_and_activity | `SportsScreen` | searchable 119-item boAt Crest reference catalogue; entries are not WA37V1 commands; real history unavailable |
 | 15 | 15_synchronization_centre | `SyncScreen` | re-reads battery/device info; verified WA37V1 time, vibration, live HR/steps and test notification controls |
 | 16 | 16_device_information | `DeviceInfoScreen` | DIS values or "Not reported" |
 | 17 | 17_firmware_and_updates | `FirmwareScreen` | PRISM-only visibility gated; firmware/OTA controls disabled; Realtek DFU never touched |

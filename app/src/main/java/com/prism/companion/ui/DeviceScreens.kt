@@ -148,6 +148,29 @@ fun HealthScreen(vm: AppViewModel, nav: Nav) {
             TelemetryTile(PIcon.Fire, "Active calories", kcal.text("kcal", "Not supported by this device"), Modifier.weight(1f), kcal.isDemo)
         }
         GlassCard {
+            PText("Heart-rate history", PrismType.TitleMd)
+            PText("Real samples from the connected watch · one sample per minute", PrismType.LabelSm, c.onSurfaceVariant)
+            val history = d.heartRateHistory.takeLast(12)
+            if (history.isEmpty()) {
+                PText("No saved heart-rate history yet. Keep the watch connected while it sends heart-rate measurements.", PrismType.BodyMd, c.onSurfaceVariant)
+            } else {
+                val minBpm = history.minOf { it.bpm }
+                val maxBpm = history.maxOf { it.bpm }
+                Row(Modifier.fillMaxWidth().height(104.dp), horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.Bottom) {
+                    history.forEachIndexed { index, sample ->
+                        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom) {
+                            Box(
+                                Modifier.fillMaxWidth().height((24 + 58 * (sample.bpm - minBpm + 1).toFloat() / (maxBpm - minBpm + 1)).dp)
+                                    .background(c.primary.copy(alpha = if (index == history.lastIndex) 1f else 0.48f), PrismShapes.Sm)
+                            )
+                            PText(sample.bpm.toString(), PrismType.LabelSm, c.onSurfaceVariant)
+                        }
+                    }
+                }
+                PText("Range: ${minBpm}–${maxBpm} bpm · latest ${history.last().bpm} bpm", PrismType.LabelSm, c.onSurfaceVariant)
+            }
+        }
+        GlassCard {
             PText("Weekly step trend", PrismType.TitleMd)
             if (d.demoMode) {
                 val data = com.prism.companion.core.DemoData.WEEK_STEPS; val mx = data.max().toFloat()

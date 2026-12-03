@@ -52,6 +52,47 @@ object NordicUartProtocol {
         return frame(0x02, 0x83, payload)
     }
 
+    /** Build the documented legacy 02 8E CA3 file-upload frames (face id 996 by default). */
+    fun faceUploadFrames(data: ByteArray, faceId: Int = 996): List<ByteArray> {
+        require(data.size >= 0x24) { "CA3 face file is too small" }
+        require(data[0] == 0x03.toByte() && data[1] == 0x00.toByte()) { "Not a KaHa CA3 face file" }
+        val declaredSize = (data[2].toLong() and 0xff) or ((data[3].toLong() and 0xff) shl 8) or
+            ((data[4].toLong() and 0xff) shl 16) or ((data[5].toLong() and 0xff) shl 24)
+        require(declaredSize == data.size.toLong()) { "CA3 file size header does not match the selected file" }
+        val templateCode = (data[6].toInt() and 0xff) or ((data[7].toInt() and 0xff) shl 8)
+        require(templateCode == 0x60E1) { "This face file is not the WA37V1 CA3 template" }
+        val width = (data[0x1C].toInt() and 0xff) or ((data[0x1D].toInt() and 0xff) shl 8)
+        val height = (data[0x1E].toInt() and 0xff) or ((data[0x1F].toInt() and 0xff) shl 8)
+        require(width == 368 && height == 448) { "Expected CA3 368×448 face layout; got ${width}×${height}" }
+
+        val extra = byteArrayOf((faceId and 0xff).toByte(), ((faceId shr 8) and 0xff).toByte())
+        val total = data.size + extra.size + 12
+        val checksum = (0x02L + (-114L * total.toLong() * data.size.toLong())) and 0xffffL
+        val count = (total + 145) / 146
+        val header = byteArrayOf(
+            0x7F, checksum.toByte(), 0, 0,
+            (count and 0xff).toByte(), ((count shr 8) and 0xff).toByte(),
+            checksum.toByte(), ((checksum shr 8) and 0xff).toByte(),
+            0x02, 0x8E.toByte(), (total and 0xff).toByte(), ((total shr 8) and 0xff).toByte(),
+        ) + extra + byteArrayOf(
+            (data.size and 0xff).toByte(), ((data.size shr 8) and 0xff).toByte(),
+            ((data.size shr 16) and 0xff).toByte(), ((data.size shr 24) and 0xff).toByte(),
+        )
+        val frames = ArrayList<ByteArray>(count)
+        val firstLength = 150 - header.size
+        require(firstLength > 0) { "Invalid CA3 transfer header" }
+        frames += header + data.copyOfRange(0, minOf(firstLength, data.size))
+        var offset = firstLength
+        for (sequence in 1 until count) {
+            val end = minOf(offset + 146, data.size)
+            val chunk = data.copyOfRange(offset.coerceAtMost(data.size), end)
+            frames += byteArrayOf(0x7F, checksum.toByte(), (sequence and 0xff).toByte(), ((sequence shr 8) and 0xff).toByte()) + chunk
+            offset = end
+        }
+        require(offset == data.size) { "CA3 frame count did not cover the complete file" }
+        return frames
+    }
+
     fun enableAppAlerts() = frame(0x02, 0x82, byteArrayOf(0xFF.toByte(), 0xFF.toByte(), 0x7F, 0x00))
 
     fun liveHeartRate(frame: Frame): Int? {

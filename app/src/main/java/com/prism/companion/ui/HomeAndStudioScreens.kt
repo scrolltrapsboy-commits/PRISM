@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.prism.companion.AppViewModel
 import com.prism.companion.bluetooth.LinkState
+import com.prism.companion.capabilities.DeviceProfile
 import com.prism.companion.capabilities.CapabilityId
 import com.prism.companion.designsystem.*
 import com.prism.companion.navigation.Nav
@@ -36,6 +37,7 @@ fun HomeScreen(vm: AppViewModel, nav: Nav) {
     val c = Prism.colors
     val s by vm.bleState.collectAsStateWithLifecycle()
     val d by vm.data.collectAsStateWithLifecycle()
+    val prismVerified = s.protocolReady && s.profile == DeviceProfile.KAHA_WA37V1_CANDIDATE
     val now by rememberNow()
     val battery = vm.battery(s, d); val hr = vm.heartRate(s, d); val steps = vm.steps(s, d); val kcal = vm.calories(s, d)
     val linkText = when {
@@ -44,7 +46,7 @@ fun HomeScreen(vm: AppViewModel, nav: Nav) {
         else -> "Not connected"
     }
     val tone = if (d.demoMode) Tone.Warning else if (s.isConnected) Tone.Success else Tone.Neutral
-    PrismScreen(null, nav, route = Routes.HOME, showBack = false) {
+    PrismScreen(null, nav, route = Routes.HOME, showBack = false, showPrismStudio = prismVerified) {
         Row(Modifier.fillMaxWidth().padding(top = Space.Md), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Row(horizontalArrangement = Arrangement.spacedBy(Space.Sm), verticalAlignment = Alignment.CenterVertically) {
                 PText("PRISM", PrismType.HeadlineMd); StatusPill(linkText, tone)
@@ -78,8 +80,10 @@ fun HomeScreen(vm: AppViewModel, nav: Nav) {
         SectionLabel("Quick actions")
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.Md)) {
             TelemetryTile(PIcon.Watch, "Faces", "Watch Faces", Modifier.weight(1f), onClick = { nav.tab(Routes.FACE_STUDIO) })
-            TelemetryTile(PIcon.Studio, "Studio", "Boot Studio", Modifier.weight(1f), onClick = { nav.tab(Routes.BOOT_STUDIO) })
-            TelemetryTile(PIcon.Tune, "Watch", "Settings", Modifier.weight(1f), onClick = { nav.go(Routes.WATCH_SETTINGS) })
+            if (prismVerified) {
+                TelemetryTile(PIcon.Studio, "Studio", "Boot Studio", Modifier.weight(1f), onClick = { nav.tab(Routes.BOOT_STUDIO) })
+                TelemetryTile(PIcon.Tune, "Watch", "Settings", Modifier.weight(1f), onClick = { nav.go(Routes.WATCH_SETTINGS) })
+            }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             SectionLabel("Activity overview")
@@ -96,8 +100,10 @@ fun HomeScreen(vm: AppViewModel, nav: Nav) {
             if (recent.isEmpty()) ListRow(PIcon.Sync, "No activity yet", "Events appear here after you connect or sync.")
             else recent.forEach { ListRow(PIcon.Sync, it.message, "${formatTime(it.time)} · ${it.level}", onClick = { nav.go(Routes.DIAGNOSTICS) }); RowDivider() }
             ListRow(PIcon.Palette, "Appearance Studio", "Theme and glass tuning", onClick = { nav.go(Routes.APPEARANCE) })
-            RowDivider()
-            ListRow(PIcon.Screen, "Open PRISM OS Watch UI", "Interactive prototype · not installed on the watch", onClick = { nav.go(Routes.WATCH_UI) })
+            if (prismVerified) {
+                RowDivider()
+                ListRow(PIcon.Screen, "Open PRISM OS Watch UI", "Interactive prototype · not installed on the watch", onClick = { nav.go(Routes.WATCH_UI) })
+            }
         }
     }
 }

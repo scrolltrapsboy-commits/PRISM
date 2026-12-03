@@ -267,8 +267,8 @@ val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.Open
         }, enabled = canApply && vm.ca3TemplateImported && selectedPhotoBytes != null, icon = PIcon.Watch)
         PrismButton("Install selected WA37V1 face", {
             when (f.name) {
-                "Cricket Score" -> vm.createAndUploadCrestFace("cricket_bg_ca3.bmp")
-                "Football Score" -> vm.createAndUploadCrestFace("football_ca3.bmp")
+                "Cricket Theme" -> vm.createAndUploadCrestFace("cricket_bg_ca3.bmp")
+                "Football Theme" -> vm.createAndUploadCrestFace("football_ca3.bmp")
                 else -> vm.createAndUploadPresetFace()
             }
             Toast.makeText(context, "Building and transferring the selected WA37V1 CA3 face. Check Diagnostics.", Toast.LENGTH_LONG).show()

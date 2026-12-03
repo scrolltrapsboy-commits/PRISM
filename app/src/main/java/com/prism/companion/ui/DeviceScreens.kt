@@ -343,7 +343,7 @@ private fun WatchIdentityPreview(name: String?, manufacturer: String?, model: St
             PrismType.LabelSm, c.onSurfaceVariant
         )
         DropdownField(
-            selectedShape.name.lowercase().replaceFirstChar { it.uppercase() },
+            selectedShape.name,
             listOf("ROUND", "SQUARE", "RECTANGULAR", "UNKNOWN"),
             { selectedShape = runCatching { WatchShape.valueOf(it) }.getOrDefault(WatchShape.UNKNOWN) },
             Modifier.fillMaxWidth()

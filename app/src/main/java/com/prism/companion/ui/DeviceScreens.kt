@@ -98,11 +98,16 @@ fun NotificationsScreen(vm: AppViewModel, nav: Nav) {
     val ctx = LocalContext.current
     val c = Prism.colors
     val d by vm.data.collectAsStateWithLifecycle()
+    val s by vm.bleState.collectAsStateWithLifecycle()
+    val notificationAccess = NotificationManagerCompat.getEnabledListenerPackages(ctx).contains(ctx.packageName)
+    val deliveryReady = notificationAccess && s.protocolReady
     fun row(key: String, icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, sub: String? = null, def: Boolean = true): @Composable () -> Unit = {
         ListRow(icon, title, sub) { PrismToggle(d.flag(key, def), { vm.putSetting(key, it) }) }
     }
-    PrismScreen("Notifications Centre", nav, trailing = { StatusPill("Not delivering", Tone.Warning) }) {
-        UnavailableBanner("Notification delivery to the watch is not available: there is no verified transport. These choices are saved locally for when support is verified. Nothing is read or sent today.")
+    PrismScreen("Notifications Centre", nav, trailing = { StatusPill(if (deliveryReady) "Ready" else if (notificationAccess) "Watch offline" else "Permission needed", if (deliveryReady) Tone.Success else Tone.Warning) }) {
+        if (!notificationAccess) UnavailableBanner("Notification access is off. Enable it below to let PRISM read notifications from the apps you select.")
+        else if (!s.protocolReady) UnavailableBanner("Notification access is enabled. Connect your verified WA37V1 watch to forward selected alerts over Bluetooth.")
+        else UnavailableBanner("Selected supported app notifications are forwarded directly over the verified Bluetooth link. Nothing is uploaded to a server.")
         SectionLabel("System channels")
         GlassCard(padding = 0.dp) {
             row("n_calls", PIcon.Call, "Incoming calls")(); RowDivider()
@@ -120,12 +125,13 @@ fun NotificationsScreen(vm: AppViewModel, nav: Nav) {
                 DropdownField(d.setting("n_pattern", "Double Pulse"), listOf("Single", "Double Pulse", "Long"), { vm.putSetting("n_pattern", it) }, Modifier.width(150.dp))
             }
             RowDivider()
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { PText("Notification sync", PrismType.TitleMd); PText("Unavailable", PrismType.LabelMd, c.onSurfaceVariant) }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { PText("Notification sync", PrismType.TitleMd); PText(if (deliveryReady) "Bluetooth ready" else "Waiting", PrismType.LabelMd, c.onSurfaceVariant) }
         }
         GlassCard {
             PText("Notification access", PrismType.TitleMd)
-            PText("Mirroring phone notifications would require Android's notification-listener permission. This app does not request it or read your notifications. If a verified watch transport is added later, you will be asked first.", PrismType.BodyMd, c.onSurfaceVariant)
-            PrismButton("Open notification access settings", { ctx.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }, kind = ButtonKind.Secondary)
+            PText("Android requires you to grant notification access explicitly. Per-app switches above control what is forwarded. Titles and message text travel over Bluetooth to the connected watch; no notification content is uploaded to a server.", PrismType.BodyMd, c.onSurfaceVariant)
+            PrismButton(if (notificationAccess) "Manage notification access" else "Enable notification access", { ctx.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }, kind = ButtonKind.Secondary)
+            PrismButton("Send test notification", { vm.sendTestNotification() }, enabled = s.protocolReady, kind = ButtonKind.Secondary)
         }
     }
 }

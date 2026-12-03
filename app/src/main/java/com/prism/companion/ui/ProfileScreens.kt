@@ -22,6 +22,8 @@ import com.prism.companion.navigation.Routes
 @Composable
 fun SavedScreen(vm: AppViewModel, nav: Nav) {
     val c = Prism.colors
+    val s by vm.bleState.collectAsStateWithLifecycle()
+    val prismVerified = s.protocolReady && s.profile == DeviceProfile.KAHA_WA37V1_CANDIDATE
     val d by vm.data.collectAsStateWithLifecycle()
     PrismScreen("Saved Customizations", nav, subtitle = "Stored on this phone only") {
         SectionLabel("Saved watch faces")
@@ -38,16 +40,18 @@ fun SavedScreen(vm: AppViewModel, nav: Nav) {
                 }
             }
         }
-        SectionLabel("Saved boot animations")
-        if (d.boots.isEmpty()) GlassCard { PText("No saved boot animations yet.", PrismType.BodyMd, c.onSurfaceVariant) }
-        else GlassCard(padding = 0.dp) {
-            d.boots.forEachIndexed { i, b ->
-                if (i > 0) RowDivider()
-                ListRow(PIcon.Studio, b.name, "${b.animation} · ${b.speed}x · \"${b.text}\"${if (b.favourite) " · Favourite" else ""}") {
-                    Row(horizontalArrangement = Arrangement.spacedBy(Space.Xs)) {
-                        RoundIconButton(PIcon.Edit, "Edit", { vm.bootDraft = b; vm.bootPlayKey++; nav.tab(Routes.BOOT_STUDIO) })
-                        RoundIconButton(PIcon.Copy, "Duplicate", { vm.duplicateBoot(b) })
-                        RoundIconButton(PIcon.Delete, "Delete", { vm.deleteBoot(b.id) })
+        if (prismVerified) {
+            SectionLabel("Saved boot animations")
+            if (d.boots.isEmpty()) GlassCard { PText("No saved boot animations yet.", PrismType.BodyMd, c.onSurfaceVariant) }
+            else GlassCard(padding = 0.dp) {
+                d.boots.forEachIndexed { i, b ->
+                    if (i > 0) RowDivider()
+                    ListRow(PIcon.Studio, b.name, "${b.animation} · ${b.speed}x · \"${b.text}\"${if (b.favourite) " · Favourite" else ""}") {
+                        Row(horizontalArrangement = Arrangement.spacedBy(Space.Xs)) {
+                            RoundIconButton(PIcon.Edit, "Edit", { vm.bootDraft = b; vm.bootPlayKey++; nav.tab(Routes.BOOT_STUDIO) })
+                            RoundIconButton(PIcon.Copy, "Duplicate", { vm.duplicateBoot(b) })
+                            RoundIconButton(PIcon.Delete, "Delete", { vm.deleteBoot(b.id) })
+                        }
                     }
                 }
             }

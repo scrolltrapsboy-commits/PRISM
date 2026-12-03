@@ -200,6 +200,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun startLiveSteps() = ble.startLiveSteps()
     fun stopLiveSteps() = ble.stopLiveSteps()
     fun sendTestNotification() = ble.sendTestNotification()
+    /** Sends a concise live-data card through the watch's existing notification channel. */
+    fun sendWatchNotification(title: String, message: String) = ble.sendNotification(17, title, message)
     fun uploadWatchFaceFile(bytes: ByteArray) = ble.uploadWatchFaceFile(bytes)
     fun importCa3Template(bytes: ByteArray): Boolean = runCatching {
         Ca3FaceBuilder.validateTemplate(bytes)

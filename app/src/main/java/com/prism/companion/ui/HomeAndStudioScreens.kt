@@ -155,10 +155,9 @@ fun FaceStudioScreen(vm: AppViewModel, nav: Nav) {
         }
     }
     val templatePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) {
-            val bytes = runCatching { context.contentResolver.openInputStream(uri)?.use { it.readBytes() } }.getOrNull()
-            val imported = bytes?.let { vm.importCa3Template(it) } == true
-            Toast.makeText(context, if (imported) "CA3 template imported." else "Template invalid or unreadable.", Toast.LENGTH_LONG).show()
+        if (uri != null) imageLoadScope.launch {
+            val imported = withContext(Dispatchers.IO) { vm.importCa3TemplateFromUri(uri) }
+            Toast.makeText(context, if (imported) "Official CA3 template imported and saved on this phone." else "Could not import this file. Choose boAt Crest base.apk or ca3_diy_01.bin.", Toast.LENGTH_LONG).show()
         }
     }
     val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -252,8 +251,8 @@ fun FaceStudioScreen(vm: AppViewModel, nav: Nav) {
                 PText("CA3 face template", PrismType.TitleMd)
                 StatusPill(if (vm.ca3TemplateImported) "Imported" else "Required", if (vm.ca3TemplateImported) Tone.Success else Tone.Warning)
             }
-            PText("Import res/raw/ca3_diy_01.bin extracted from your official boAt Crest APK once. The app keeps it privately on this phone and uses it to build photo and generated Liquid Glass faces.", PrismType.BodyMd, c.onSurfaceVariant)
-            PrismButton("Import CA3 template", { templatePicker.launch(arrayOf("*/*")) }, kind = ButtonKind.Secondary)
+            PText("Choose the official boAt Crest base.apk or an extracted ca3_diy_01.bin. PRISM extracts, validates and saves the template privately on this phone; you only need to do this once.", PrismType.BodyMd, c.onSurfaceVariant)
+            PrismButton("Import boAt Crest APK / CA3 file", { templatePicker.launch(arrayOf("*/*")) }, kind = ButtonKind.Secondary)
         }
         if (!canApply) UnavailableBanner("Connect to a WA37V1 and wait for its Nordic UART handshake before installing a face.")
         else if (!vm.ca3TemplateImported) UnavailableBanner("Import the CA3 template once to enable generated liquid-glass faces and custom photo faces.")

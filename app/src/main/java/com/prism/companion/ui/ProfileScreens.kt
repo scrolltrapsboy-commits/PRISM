@@ -112,7 +112,7 @@ fun ProfileScreen(vm: AppViewModel, nav: Nav) {
             ListRow(PIcon.Lock, "Permissions", "Bluetooth and notifications", onClick = { nav.go(Routes.PERMISSIONS) }); RowDivider()
             ListRow(PIcon.Bell, "Notifications", "Local preferences", onClick = { nav.go(Routes.NOTIFICATIONS) }); RowDivider()
             ListRow(PIcon.Language, "Language", "English"); RowDivider()
-            ListRow(PIcon.Privacy, "Privacy & telemetry", "Local-first: no analytics, no account, no network use")
+            ListRow(PIcon.Privacy, "Privacy & telemetry", "Local-first: no analytics or account; network is used only when you check for updates")
         }
         GlassCard {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {

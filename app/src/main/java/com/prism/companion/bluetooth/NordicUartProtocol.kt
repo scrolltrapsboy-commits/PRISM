@@ -42,6 +42,11 @@ object NordicUartProtocol {
     fun battery() = frame(0x00, 0x08)
     fun vibrate() = frame(0x04, 0x81, byteArrayOf(1, 1, 0x50, 0x28))
     fun liveHeartRate(enabled: Boolean) = frame(0x01, 0x85, byteArrayOf(if (enabled) 1 else 2))
+    /** Selects an uploaded CA3 face as the active watch face. */
+    fun selectWatchFace(faceId: Int = 996): ByteArray {
+        require(faceId in 0..0xFFFF) { "Watch face ID must fit in an unsigned 16-bit value" }
+        return frame(0x02, 0x8F, byteArrayOf((faceId and 0xFF).toByte(), ((faceId shr 8) and 0xFF).toByte()))
+    }
     fun liveSteps(enabled: Boolean) = frame(0x01, 0x93, byteArrayOf(if (enabled) 1 else 2))
 
     fun notification(appType: Int, title: String, message: String): ByteArray {

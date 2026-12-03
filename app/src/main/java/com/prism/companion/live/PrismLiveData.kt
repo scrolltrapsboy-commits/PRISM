@@ -54,7 +54,7 @@ object PrismLiveData {
         val forecast = getJson("https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m&timezone=auto")
         val current = forecast.getJSONObject("current")
         val code = current.optInt("weather_code", -1)
-        WeatherNow(
+        return WeatherNow(
             displayCity,
             current.optDouble("temperature_2m").toInt(),
             current.optDouble("apparent_temperature").toInt(),

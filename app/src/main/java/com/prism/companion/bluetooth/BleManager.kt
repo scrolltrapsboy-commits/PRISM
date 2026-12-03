@@ -503,7 +503,8 @@ class BleManager(
         override fun onCharacteristicWrite(g: BluetoothGatt, c: BluetoothGattCharacteristic, status: Int) {
             scope.launch {
                 if (status != BluetoothGatt.GATT_SUCCESS) log("WARN", "GATT write failed for ${c.uuid} (status $status)")
-                queue.complete()
+                if (fileTransferActive && c.uuid == Uuids.NORDIC_UART_TX) pendingFileWrite?.complete(status)
+                else queue.complete()
             }
         }
 

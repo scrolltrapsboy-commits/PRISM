@@ -243,7 +243,8 @@ fun FaceStudioScreen(vm: AppViewModel, nav: Nav) {
             LabeledSlider("Image zoom", "${(f.imageZoom * 100).toInt()}%", f.imageZoom, 1f..2.5f) { vm.faceDraft = f.copy(imageZoom = it) }
             LabeledSlider("Image position · horizontal", "${(f.imageOffsetX * 100).toInt()}%", f.imageOffsetX, -1f..1f) { vm.faceDraft = f.copy(imageOffsetX = it) }
             LabeledSlider("Image position · vertical", "${(f.imageOffsetY * 100).toInt()}%", f.imageOffsetY, -1f..1f) { vm.faceDraft = f.copy(imageOffsetY = it) }
-            LabeledSlider("Liquid Glass overlay", "${(f.glassOpacity * 100).toInt()}%", f.glassOpacity, 0.05f..0.85f) { vm.faceDraft = f.copy(glassOpacity = it) }
+            SectionLabel("Generated Liquid Glass face effects")
+            LabeledSlider("Glass overlay strength", "${(f.glassOpacity * 100).toInt()}%", f.glassOpacity, 0.05f..0.85f) { vm.faceDraft = f.copy(glassOpacity = it) }
             PrismTextField(f.name, { vm.faceDraft = f.copy(name = it.take(32)) }, "Design name")
         }
         GlassCard {

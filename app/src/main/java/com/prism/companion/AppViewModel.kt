@@ -109,6 +109,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     }
                 }
                 Ca3FaceBuilder.validateTemplate(ca3TemplateFile.readBytes())
+                // Cache the additional WA37V1 resources identified in boAt Crest.
+                runCatching { BoatCrestResourcePack.extract(application, application.filesDir) }
+                    .onSuccess { result -> withContext(Dispatchers.Main) {
+                        log("INFO", "boAt Crest resources cached: " + result.installedTemplates + " CA3 templates, " + result.sportBackgrounds + " sport backgrounds")
+                    } }
+                    .onFailure { error -> withContext(Dispatchers.Main) { log("WARN", "Additional boAt Crest resources unavailable: " + error.message) } }
                 withContext(Dispatchers.Main) {
                     ca3TemplateImported = true
                     log("INFO", "Official WA37V1 CA3 template detected and installed automatically")

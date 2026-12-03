@@ -2,6 +2,7 @@ package com.prism.companion.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -15,6 +16,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.prism.companion.designsystem.GlassCard
@@ -81,8 +83,15 @@ fun WatchFaceCatalog(current: WatchFaceDesign, onSelect: (FacePreset) -> Unit) {
                                 Brush.linearGradient(
                                     listOf(Color(0xFF080C18), accent.copy(alpha = 0.72f), accent)
                                 )
-                            )
-                    )
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                            PText("TUE · DEC 03", PrismType.LabelSm, Color.White.copy(alpha = 0.78f))
+                            PText("10:08", PrismType.DisplayLgMobile, Color.White)
+                            PText("68 BPM  ·  84%", PrismType.LabelSm, Color.White.copy(alpha = 0.82f))
+                        }
+                    }
                     PText(
                         if (current.name == preset.name) "SELECTED" else if (preset.assetFileName != null) "BOAT CREST CA3" else "PRISM CA3",
                         PrismType.LabelSm

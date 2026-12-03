@@ -30,6 +30,7 @@ import com.prism.companion.designsystem.*
 import com.prism.companion.storage.BootDesign
 import com.prism.companion.storage.WatchFaceDesign
 import java.util.Calendar
+import kotlinx.coroutines.delay
 import java.util.Date
 import kotlin.math.PI
 import kotlin.math.abs
@@ -102,6 +103,19 @@ fun BootAnimationPreview(d: BootDesign, playKey: Int, playing: Boolean, bezel: D
 }
 
 @Composable
+
+@Composable
+fun LiveWatchFacePreview(design: WatchFaceDesign, heartRateText: String, batteryText: String, bezel: Dp, backgroundBitmap: Bitmap? = null) {
+    var now by remember { mutableStateOf(Date()) }
+    LaunchedEffect(design.showSeconds) {
+        while (true) {
+            now = Date()
+            delay(if (design.showSeconds) 1_000L else 20_000L)
+        }
+    }
+    WatchFacePreview(design, now, heartRateText, batteryText, bezel, backgroundBitmap = backgroundBitmap)
+}
+
 fun WatchFacePreview(f: WatchFaceDesign, now: Date, hrText: String, batteryText: String, bezel: Dp, modifier: Modifier = Modifier, backgroundBitmap: Bitmap? = null) {
     val c = Prism.colors
     val bg = when (f.background) {

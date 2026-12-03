@@ -24,7 +24,8 @@ class PrismStore(context: Context) {
         val faces = stringPreferencesKey("faces")
         val boots = stringPreferencesKey("boots")
         val presets = stringPreferencesKey("presets")
-        val logs = stringPreferencesKey("logs")\n        val heartRates = stringPreferencesKey("heart_rate_history")
+        val logs = stringPreferencesKey("logs")
+        val heartRates = stringPreferencesKey("heart_rate_history")
         val settings = stringPreferencesKey("settings")
     }
 
@@ -34,7 +35,8 @@ class PrismStore(context: Context) {
             glassTransparency = p[K.trans] ?: 82, glassBlur = p[K.blur] ?: 24, glassBrightness = p[K.bright] ?: 90,
             displayName = p[K.name] ?: "PRISM User",
             devices = Codec.devices(p[K.devices]), faces = Codec.faces(p[K.faces]), boots = Codec.boots(p[K.boots]),
-            presets = Codec.presets(p[K.presets]), logs = Codec.logs(p[K.logs]),\n            heartRateHistory = Codec.heartRates(p[K.heartRates]), settings = Codec.map(p[K.settings]),
+            presets = Codec.presets(p[K.presets]), logs = Codec.logs(p[K.logs]),
+            heartRateHistory = Codec.heartRates(p[K.heartRates]), settings = Codec.map(p[K.settings]),
         )
     }
 
@@ -72,7 +74,17 @@ class PrismStore(context: Context) {
     suspend fun appendLog(e: LogEntry) {
         ds.edit { it[K.logs] = Codec.logsOut((Codec.logs(it[K.logs]) + e).takeLast(MAX_LOGS)) }
     }
-    suspend fun clearLogs() { ds.edit { it[K.logs] = "[]" } }\n\n    /** Keep at most one real sample per minute and 24 hours of history. */\n    suspend fun appendHeartRate(sample: HeartRateSample) {\n        ds.edit { prefs ->\n            val old = Codec.heartRates(prefs[K.heartRates])\n            if (old.lastOrNull()?.let { sample.time - it.time < 60_000L } != true) {\n                prefs[K.heartRates] = Codec.heartRatesOut((old + sample).takeLast(1440))\n            }\n        }\n    }
+    suspend fun clearLogs() { ds.edit { it[K.logs] = "[]" } }
+
+    /** Keep at most one real sample per minute and 24 hours of history. */
+    suspend fun appendHeartRate(sample: HeartRateSample) {
+        ds.edit { prefs ->
+            val old = Codec.heartRates(prefs[K.heartRates])
+            if (old.lastOrNull()?.let { sample.time - it.time < 60_000L } != true) {
+                prefs[K.heartRates] = Codec.heartRatesOut((old + sample).takeLast(1440))
+            }
+        }
+    }
 
     companion object { const val MAX_LOGS = 150 }
 }

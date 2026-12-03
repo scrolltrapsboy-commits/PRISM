@@ -82,7 +82,7 @@ fun ProfileScreen(vm: AppViewModel, nav: Nav) {
     var editName by remember { mutableStateOf(false) }
     var nameDraft by remember { mutableStateOf("") }
     val initials = d.displayName.split(" ").filter { it.isNotBlank() }.take(2).joinToString("") { it.first().uppercase() }.ifEmpty { "P" }
-    PrismScreen("Profile & Settings", nav, route = Routes.PROFILE, showBack = false, trailing = { StatusPill("v1.0.0") }) {
+    PrismScreen("Profile & Settings", nav, route = Routes.PROFILE, showBack = false, showPrismStudio = prismVerified, trailing = { StatusPill("v1.0.0") }) {
         GlassCard(onClick = { nameDraft = d.displayName; editName = true }) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.Lg)) {
                 Box(Modifier.size(56.dp).clip(CircleShape).background(c.primary), contentAlignment = Alignment.Center) { PText(initials, PrismType.TitleLg, c.onPrimary) }

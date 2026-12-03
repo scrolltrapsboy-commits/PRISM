@@ -1,5 +1,9 @@
 package com.prism.companion.ui
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import android.widget.Toast
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -108,6 +112,16 @@ fun FaceStudioScreen(vm: AppViewModel, nav: Nav) {
     val now by rememberNow()
     val f = vm.faceDraft
     val canApply = caps.firstOrNull { it.id == CapabilityId.WATCH_FACE_TRANSFER }?.usable == true
+    val context = LocalContext.current
+    val faceFilePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            val bytes = runCatching { context.contentResolver.openInputStream(uri)?.use { it.readBytes() } }.getOrNull()
+            if (bytes != null) {
+                vm.uploadWatchFaceFile(bytes)
+                Toast.makeText(context, "CA3 face transfer started. Check Diagnostics for progress.", Toast.LENGTH_LONG).show()
+            } else Toast.makeText(context, "Could not read the selected face file.", Toast.LENGTH_LONG).show()
+        }
+    }
     PrismScreen("Watch Face Studio", nav, route = Routes.FACE_STUDIO, showBack = false, trailing = { RoundIconButton(PIcon.Bookmark, "Library", { nav.go(Routes.SAVED) }) }) {
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             // 410 × 502 display ratio (0.817), framed separately from the square app watch mock.
@@ -155,10 +169,11 @@ fun FaceStudioScreen(vm: AppViewModel, nav: Nav) {
             }
             PrismTextField(f.name, { vm.faceDraft = f.copy(name = it.take(32)) }, "Design name")
         }
-        if (!canApply) UnavailableBanner("Applying a face to the watch is unavailable: no verified watch-face transfer exists for this device. Designs are saved on this phone only.")
+        if (!canApply) UnavailableBanner("Connect to a WA37V1 and wait for its Nordic UART handshake before installing a face. Saved designs remain on this phone.")
+        else UnavailableBanner("Install a compatible KaHa CA3 .bin face file (368×448 template). The app validates the file and waits for the watch's transfer acknowledgements.")
         Row(horizontalArrangement = Arrangement.spacedBy(Space.Md)) {
             PrismButton("Save Favourite", { vm.saveFace(true) }, Modifier.weight(1f), icon = PIcon.Heart, kind = ButtonKind.Secondary)
-            PrismButton("Apply & Sync", { }, Modifier.weight(1f), icon = PIcon.Sync, enabled = canApply)
+            PrismButton("Install CA3 .bin", { faceFilePicker.launch(arrayOf("application/octet-stream", "application/x-binary", "*/*")) }, Modifier.weight(1f), icon = PIcon.Sync, enabled = canApply)
         }
     }
 }

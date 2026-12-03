@@ -94,28 +94,62 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     Ca3FaceBuilder.validateTemplate(ca3TemplateFile.readBytes())
                 }.isSuccess
                 if (!existingIsValid) {
-                    val bundledBytes = application.assets.open("ca3_diy_01.bin.gz").use { compressed ->
-                        GZIPInputStream(compressed).use { it.readBytes() }
-                    }
-                    Ca3FaceBuilder.validateTemplate(bundledBytes)
+                    val bundledBytes = runCatching {
+                        application.assets.open("ca3_diy_01.bin.gz").use { compressed ->
+                            GZIPInputStream(compressed).use { it.readBytes() }
+                        }
+                    }.getOrNull()
+                    val templateBytes = bundledBytes ?: extractTemplateFromInstalledCrest()
+                    Ca3FaceBuilder.validateTemplate(templateBytes)
                     val tempFile = File(application.filesDir, "ca3_diy_01.bin.tmp")
-                    tempFile.writeBytes(bundledBytes)
+                    tempFile.writeBytes(templateBytes)
                     if (ca3TemplateFile.exists()) ca3TemplateFile.delete()
                     check(tempFile.renameTo(ca3TemplateFile)) {
-                        "Could not install the built-in CA3 template"
+                        "Could not save the CA3 template in app storage"
                     }
                 }
                 Ca3FaceBuilder.validateTemplate(ca3TemplateFile.readBytes())
                 withContext(Dispatchers.Main) {
                     ca3TemplateImported = true
-                    log("INFO", "Built-in official WA37V1 CA3 template is ready")
+                    log("INFO", "Official WA37V1 CA3 template detected and installed automatically")
                 }
             } catch (error: Exception) {
                 withContext(Dispatchers.Main) {
                     ca3TemplateImported = false
-                    log("ERROR", "Built-in CA3 template could not be prepared: ${error.message}")
+                    log("ERROR", "Automatic CA3 setup needs boAt Crest installed: ${error.message}")
                 }
             }
+        }
+    }
+
+    /**
+     * Reads the official CA3 resource directly from the installed boAt Crest APK.
+     * The user does not browse for, export, or import any template file.
+     */
+    private fun extractTemplateFromInstalledCrest(): ByteArray {
+        val packageName = "com.coveiot.android.boat"
+        val appInfo = application.packageManager.getApplicationInfo(packageName, 0)
+        val crestApk = File(appInfo.sourceDir)
+        require(crestApk.isFile) { "boAt Crest APK is not accessible" }
+        ZipFile(crestApk).use { archive ->
+            val entry = archive.getEntry("res/raw/ca3_diy_01.bin")
+                ?: throw IllegalStateException("Installed boAt Crest does not contain the WA37V1 CA3 template")
+            require(entry.size in 1..(2L * 1024L * 1024L)) { "CA3 template has an unexpected size" }
+            val bytes = archive.getInputStream(entry).use { input ->
+                val output = ByteArrayOutputStream()
+                val buffer = ByteArray(16 * 1024)
+                var total = 0
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    total += count
+                    require(total <= 2 * 1024 * 1024) { "CA3 template exceeds the safe size limit" }
+                    output.write(buffer, 0, count)
+                }
+                output.toByteArray()
+            }
+            Ca3FaceBuilder.validateTemplate(bytes)
+            return bytes
         }
     }
 

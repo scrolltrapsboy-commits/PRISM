@@ -37,6 +37,8 @@ import com.prism.companion.navigation.Nav
 import com.prism.companion.navigation.Routes
 import com.prism.companion.prismos.*
 import com.prism.companion.live.PrismLiveData
+import com.prism.companion.live.CloudFace
+import com.prism.companion.live.CloudFaceRepository
 import com.prism.companion.live.LiveMatch
 import com.prism.companion.live.WeatherNow
 import com.prism.companion.storage.AppearancePreset
@@ -203,22 +205,6 @@ val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.Open
         }
         PText("On-phone preview using the phone clock.", PrismType.LabelSm, c.onSurfaceVariant, align = TextAlign.Center, modifier = Modifier.fillMaxWidth())
         WatchFaceCatalog(f) { preset -> vm.faceDraft = f.copy(name = preset.name, style = preset.style, background = preset.background, showTelemetry = true) }
-        PrismButton("Open official boAt Cloud Watch Faces", {
-            val launch = context.packageManager.getLaunchIntentForPackage("com.coveiot.android.boat")
-            if (launch != null) {
-                context.startActivity(launch)
-                Toast.makeText(context, "Open My Watch → Change Watch Face in boAt Crest.", Toast.LENGTH_LONG).show()
-            } else {
-                Toast.makeText(context, "Install boAt Crest to access its authenticated cloud watch-face catalogue.", Toast.LENGTH_LONG).show()
-                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=com.coveiot.android.boat")))
-            }
-        }, kind = ButtonKind.Secondary, icon = PIcon.Language)
-        PText("Official cloud catalogue opens in boAt Crest because its face library is tied to your Crest account session. PRISM does not extract or reuse private login tokens.", PrismType.LabelSm, c.onSurfaceVariant)
-        PrismButton("Explore Liquid Glass design inspiration", {
-            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://liquidglassdesign.com/ui")))
-        }, kind = ButtonKind.Secondary, icon = PIcon.Language)
-        PText("Web galleries are used for visual inspiration. PRISM creates its own WA37V1-compatible CA3 artwork; third-party Wear OS or Zepp face packages cannot be installed on this watch.", PrismType.LabelSm, c.onSurfaceVariant)
-        PText("The WA37V1 renders its own clock layout. PRISM only exposes controls that are encoded into the CA3 face file.", PrismType.LabelSm, c.onSurfaceVariant)
         GlassCard {
             PText("Customize surface", PrismType.TitleMd)
             PText("Background palette · preview and generated Liquid Glass face", PrismType.BodyMd, c.onSurfaceVariant)
@@ -259,6 +245,57 @@ val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.Open
             LabeledSlider("Glass overlay strength", "${(f.glassOpacity * 100).toInt()}%", f.glassOpacity, 0.05f..0.85f) { vm.faceDraft = f.copy(glassOpacity = it) }
             PrismTextField(f.name, { vm.faceDraft = f.copy(name = it.take(32)) }, "Design name")
         }
+
+        SectionLabel("PRISM Cloud Faces")
+        var cloudFaces by remember { mutableStateOf<List<CloudFace>>(emptyList()) }
+        var cloudLoading by remember { mutableStateOf(true) }
+        var cloudError by remember { mutableStateOf<String?>(null) }
+        LaunchedEffect(Unit) {
+            cloudLoading = true
+            runCatching { CloudFaceRepository.load() }
+                .onSuccess { cloudFaces = it; cloudError = null }
+                .onFailure { cloudError = it.message ?: "Cloud gallery is temporarily unavailable" }
+            cloudLoading = false
+        }
+        GlassCard {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                PText("Online design collection", PrismType.TitleMd)
+                StatusPill(if (cloudLoading) "Loading" else if (cloudFaces.isNotEmpty()) "${cloudFaces.size} designs" else "Offline")
+            }
+            PText("Cloud recipes download from PRISM and are rendered on this phone into the WA37V1 CA3 format before installation.", PrismType.LabelSm, c.onSurfaceVariant)
+            if (cloudLoading) PText("Loading cloud designs…", PrismType.BodyMd)
+            cloudError?.let { PText(it, PrismType.LabelSm, c.error) }
+            cloudFaces.forEach { face ->
+                Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.Sm)) {
+                    Column(Modifier.weight(1f)) {
+                        PText(face.name, PrismType.TitleMd)
+                        PText("${face.category} · ${face.subtitle}", PrismType.LabelSm, c.onSurfaceVariant)
+                    }
+                    PrismButton("Use", {
+                        vm.faceDraft = f.copy(name = face.name, background = face.palette, glassOpacity = face.opacity, style = "Digital")
+                    }, kind = ButtonKind.Secondary)
+                    PrismButton("Install", { vm.createAndUploadCloudFace(face) }, enabled = canApply && vm.ca3TemplateImported)
+                }
+                RowDivider()
+            }
+            if (!canApply) PText("Connect your WA37V1 watch and wait for the BLE handshake to install a cloud design.", PrismType.LabelSm, c.onSurfaceVariant)
+        }
+        PrismButton("Open official boAt Cloud Watch Faces", {
+            val launch = context.packageManager.getLaunchIntentForPackage("com.coveiot.android.boat")
+            if (launch != null) {
+                context.startActivity(launch)
+                Toast.makeText(context, "Open My Watch → Change Watch Face in boAt Crest.", Toast.LENGTH_LONG).show()
+            } else {
+                Toast.makeText(context, "Install boAt Crest to access its authenticated cloud watch-face catalogue.", Toast.LENGTH_LONG).show()
+                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=com.coveiot.android.boat")))
+            }
+        }, kind = ButtonKind.Secondary, icon = PIcon.Language)
+        PText("Official cloud catalogue opens in boAt Crest because its face library is tied to your Crest account session. PRISM does not extract or reuse private login tokens.", PrismType.LabelSm, c.onSurfaceVariant)
+        PrismButton("Explore Liquid Glass design inspiration", {
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://liquidglassdesign.com/ui")))
+        }, kind = ButtonKind.Secondary, icon = PIcon.Language)
+        PText("Web galleries are used for visual inspiration. PRISM creates its own WA37V1-compatible CA3 artwork; third-party Wear OS or Zepp face packages cannot be installed on this watch.", PrismType.LabelSm, c.onSurfaceVariant)
+        PText("The WA37V1 renders its own clock layout. PRISM only exposes controls that are encoded into the CA3 face file.", PrismType.LabelSm, c.onSurfaceVariant)
         GlassCard {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 PText("Official CA3 engine", PrismType.TitleMd)

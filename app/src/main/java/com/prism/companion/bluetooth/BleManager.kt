@@ -16,6 +16,9 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.util.UUID
 
 data class ScanDevice(val address: String, val name: String?, val rssi: Int, val advertisedServices: Set<UUID>) {
@@ -97,6 +100,10 @@ class BleManager(
     private var manualDisconnect = false
     private var targetAddress: String? = null
     private var uartSetupStarted = false
+    private var fileTransferActive = false
+    private var pendingFileWrite: CompletableDeferred<Int>? = null
+    private val fileTransferAcks = Channel<ByteArray>(Channel.UNLIMITED)
+    private val uartWriteMutex = Mutex()
 
     fun refreshAdapter() {
         val a = adapter
@@ -268,6 +275,10 @@ class BleManager(
     }
 
     private fun enqueueUart(g: BluetoothGatt, packet: ByteArray, allowBeforeReady: Boolean = false) {
+        if (fileTransferActive) {
+            log("WARN", "Watch command deferred: a face transfer is in progress")
+            return
+        }
         if (g !== gatt || (!allowBeforeReady && !_state.value.protocolReady)) {
             if (!allowBeforeReady) log("WARN", "Watch command blocked: protocol handshake is not verified")
             return
@@ -286,6 +297,10 @@ class BleManager(
     private fun handleUartValue(bytes: ByteArray) {
         val frame = NordicUartProtocol.parse(bytes) ?: run {
             log("WARN", "Ignored malformed Nordic UART packet (${bytes.size} bytes)")
+            return
+        }
+        if (frame.group == 0x82 && frame.command == 0x8E) {
+            fileTransferAcks.trySend(frame.payload)
             return
         }
         when {

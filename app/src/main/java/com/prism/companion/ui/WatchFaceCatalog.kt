@@ -37,14 +37,22 @@ val PrismFacePresets = listOf(
     FacePreset("Gradient Flow", "Digital", 5, "Smooth gradient character"),
     FacePreset("Pure White Studio", "Minimal", 0, "Bright luxury minimal"),
     FacePreset("Midnight Liquid", "Digital", 9, "Dark liquid-glass character"),
+    FacePreset("Neon Aurora", "Digital", 7, "Electric aurora glass layers"),
+    FacePreset("Arctic Crystal", "Minimal", 3, "Iced crystal and silver"),
+    FacePreset("Violet Nebula", "Digital", 4, "Deep violet orbital glow"),
+    FacePreset("Oceanic Chrome", "Digital", 5, "Blue chrome liquid surface"),
+    FacePreset("Emerald Mirage", "Minimal", 2, "Emerald glass reflections"),
+    FacePreset("Solar Flare", "Digital", 8, "Warm metallic solar glow"),
+    FacePreset("Sapphire Halo", "Analog", 7, "Layered sapphire rings"),
+    FacePreset("Obsidian Prism", "Minimal", 9, "Black glass with spectral light"),
 )
 
 /** On-phone preset gallery. Selecting a preset changes the editable draft only. */
 @Composable
 fun WatchFaceCatalog(current: WatchFaceDesign, onSelect: (FacePreset) -> Unit) {
     Column {
-        PText("20 original signature faces", PrismType.TitleMd)
-        PText("Choose a starting point, then personalize and save it on this phone.", PrismType.LabelSm)
+        PText("28 installable signature faces", PrismType.TitleMd)
+        PText("Choose a CA3-ready liquid-glass artwork, then install it on your WA37V1 watch.", PrismType.LabelSm)
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 8.dp)) {
             PrismFacePresets.forEach { preset ->
                 GlassCard(

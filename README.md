@@ -12,7 +12,8 @@ Native Kotlin + Jetpack Compose companion for the boAt Ultima Prism / KaHa WA37V
 - **Bluetooth:** generic BLE scanning, battery, standard Heart Rate Service and Device Information Service; WA37V1-specific commands unlock only after the Nordic UART handshake is acknowledged.
 - **Verified WA37V1 controls:** time sync, 24-hour clock, vibration, live heart-rate stream, live steps stream, test notification and user-authorized notification forwarding.
 - **Health:** live readings with provenance and locally stored one-minute heart-rate samples (up to 24 hours). Demo values are clearly labelled and never mixed with device data.
-- **Notifications:** Android notification-listener access is opt-in. Per-app switches control calls, SMS, WhatsApp, Gmail and Calendar forwarding. Notification text is sent over the active Bluetooth connection; it is not uploaded to a server.
+- **Notifications:** Android notification-listener access is opt-in. Per-app switches cover WhatsApp, Instagram, Messenger, Telegram, Facebook, Snapchat, X, LinkedIn, Gmail, Calendar, SMS, phone calls and other apps. Notifications use the documented WA37V1 app-type IDs and are sent only after the command handshake; message text stays on the phone/Bluetooth link and is not uploaded to a server.
+- **Bluetooth calling setup:** the Notifications Centre links to Android Bluetooth settings and explains how to pair the watch's separate Classic Bluetooth Calls/Hands-Free profile. Call audio is not carried over BLE. Actual calling requires a watch with a working speaker/microphone and HFP firmware; the phone OS and watch firmware handle audio and call controls.
 - **PRISM-only screens:** Boot Studio, watch settings, firmware page and watch-side prototype are hidden until a WA37V1 profile and command handshake are verified. Generic BLE watches retain generic functions.
 
 ## Build the APK
@@ -55,7 +56,8 @@ The WA37V1 Nordic UART implementation follows the public reverse-engineering not
 - Firmware updates, boot-animation flashing, Wi-Fi/OS configuration or recovery. The exact flash layout, signed image and safe recovery path are not established.
 - SpO2, sleep and historical step sync. No verified WA37V1 data stream for these is implemented; missing data is never fabricated.
 - Background BLE persistence after Android kills the app process. The current GATT session lives while the app process is alive.
-- Physical-watch validation of photo-face transfer and notification delivery. The BLE protocol is reverse-engineered, not an official boAt SDK.
+- Physical-watch validation of photo-face transfer and expanded notification delivery. The BLE protocol is reverse-engineered, not an official boAt SDK.
+- Bluetooth calling is not implemented as an audio bridge in this app. For WA37V1, pair the separate Classic Bluetooth Hands-Free/Calls profile in Android settings; the watch firmware must expose that profile. VoIP call audio/control also depends on the Android dialer/VoIP app and OEM Telecom implementation.
 
 ## Universal watch platform
 

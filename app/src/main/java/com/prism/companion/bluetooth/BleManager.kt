@@ -332,6 +332,10 @@ class BleManager(
         val g = gatt ?: return
         enqueueUart(g, NordicUartProtocol.setTime())
     }
+    fun setClock24Hour(enabled: Boolean) {
+        val g = gatt ?: return
+        enqueueUart(g, NordicUartProtocol.clock24Hour(enabled))
+    }
     fun vibrateWatch() {
         val g = gatt ?: return
         enqueueUart(g, NordicUartProtocol.vibrate())

@@ -45,14 +45,30 @@ val PrismFacePresets = listOf(
     FacePreset("Solar Flare", "Digital", 8, "Warm metallic solar glow"),
     FacePreset("Sapphire Halo", "Analog", 7, "Layered sapphire rings"),
     FacePreset("Obsidian Prism", "Minimal", 9, "Black glass with spectral light"),
+    FacePreset("Aurora Tide", "Digital", 10, "Layered teal aurora with liquid highlights"),
+    FacePreset("Opal Bloom", "Minimal", 11, "Pearlescent bloom beneath clear glass"),
+    FacePreset("Celestial Pearl", "Analog", 12, "Luminous pearl with orbital rings"),
+    FacePreset("Glacier Pulse", "Digital", 13, "Arctic blue refraction and ice shards"),
+    FacePreset("Solar Glass", "Digital", 14, "Warm champagne light through smoked glass"),
+    FacePreset("Rose Quartz", "Minimal", 15, "Soft rose crystal with polished edges"),
+    FacePreset("Cobalt Mirage", "Digital", 5, "Deep cobalt waves and bright lens flares"),
+    FacePreset("Jade Current", "Analog", 2, "Emerald current with layered glass discs"),
+    FacePreset("Amber Halo", "Digital", 6, "Amber light rings on a dark metallic field"),
+    FacePreset("Nebula Drift", "Digital", 4, "Violet nebula with floating glass particles"),
+    FacePreset("Polar Bloom", "Minimal", 3, "Frosted silver petals and cool highlights"),
+    FacePreset("Prism Rain", "Digital", 7, "Iridescent rain trails and spectral arcs"),
+    FacePreset("Velvet Eclipse", "Analog", 9, "Black velvet depth with a luminous eclipse"),
+    FacePreset("Moonlit Lagoon", "Minimal", 8, "Quiet aqua glow beneath translucent layers"),
+    FacePreset("Titanium Wave", "Digital", 3, "Brushed titanium with fluid silver waves"),
+    FacePreset("Holo Spectrum", "Digital", 1, "Holographic color bands with glass depth"),
 )
 
 /** On-phone preset gallery. Selecting a preset changes the editable draft only. */
 @Composable
 fun WatchFaceCatalog(current: WatchFaceDesign, onSelect: (FacePreset) -> Unit) {
     Column {
-        PText("28 installable signature faces", PrismType.TitleMd)
-        PText("Choose a CA3-ready liquid-glass artwork, then install it on your WA37V1 watch.", PrismType.LabelSm)
+        PText("44 installable signature faces", PrismType.TitleMd)
+        PText("44 original CA3-ready designs, including new liquid-glass palettes and depth patterns. Select one and install it on your WA37V1 watch.", PrismType.LabelSm)
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 8.dp)) {
             PrismFacePresets.forEach { preset ->
                 GlassCard(

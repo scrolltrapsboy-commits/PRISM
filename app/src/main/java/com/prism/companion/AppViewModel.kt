@@ -18,6 +18,7 @@ import com.prism.companion.core.DemoData
 import com.prism.companion.core.Reading
 import com.prism.companion.core.Source
 import com.prism.companion.prismos.Ca3FaceBuilder
+import com.prism.companion.prismos.BoatCrestResourcePack
 import com.prism.companion.storage.*
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.Job

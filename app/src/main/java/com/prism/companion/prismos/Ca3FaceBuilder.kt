@@ -38,7 +38,7 @@ object Ca3FaceBuilder {
         }
     }
 
-    fun build(template: ByteArray, imageBytes: ByteArray, accentIndex: Int = 0, brightness: Float = 1f, contrast: Float = 1f, saturation: Float = 1f, zoom: Float = 1f, offsetX: Float = 0f, offsetY: Float = 0f): ByteArray {
+    fun build(template: ByteArray, imageBytes: ByteArray, accentIndex: Int = 0, brightness: Float = 1f, contrast: Float = 1f, saturation: Float = 1f, zoom: Float = 1f, offsetX: Float = 0f, offsetY: Float = 0f, glassOpacity: Float = 0f): ByteArray {
         validateTemplate(template)
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(imageBytes, 0, imageBytes.size, bounds)
@@ -49,8 +49,8 @@ object Ca3FaceBuilder {
             ?: throw IllegalArgumentException("The selected image could not be decoded")
         val output = template.copyOf()
         try {
-            paintEntry(output, 1, source, brightness, contrast, saturation, zoom, offsetX, offsetY)
-            paintEntry(output, 0, source, brightness, contrast, saturation, zoom, offsetX, offsetY)
+            paintEntry(output, 1, source, brightness, contrast, saturation, zoom, offsetX, offsetY, glassOpacity)
+            paintEntry(output, 0, source, brightness, contrast, saturation, zoom, offsetX, offsetY, glassOpacity)
             tintDigits(output, accentIndex)
         } finally {
             source.recycle()
@@ -264,7 +264,7 @@ object Ca3FaceBuilder {
         }
     }
 
-    private fun paintEntry(template: ByteArray, index: Int, source: Bitmap, brightness: Float, contrast: Float, saturation: Float, zoom: Float, offsetX: Float, offsetY: Float) {
+    private fun paintEntry(template: ByteArray, index: Int, source: Bitmap, brightness: Float, contrast: Float, saturation: Float, zoom: Float, offsetX: Float, offsetY: Float, glassOpacity: Float) {
         val e = entry(template, index)
         require(!e.alpha) { "CA3 background slot unexpectedly has alpha" }
         val fitted = centerCrop(source, e.width, e.height, zoom, offsetX, offsetY)
@@ -283,6 +283,28 @@ object Ca3FaceBuilder {
                 colorFilter = ColorMatrixColorFilter(matrix)
             }
             canvas.drawBitmap(fitted, 0f, 0f, imagePaint)
+            val glass = glassOpacity.coerceIn(0f, 0.85f)
+            if (glass > 0f) {
+                val sheen = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    shader = LinearGradient(
+                        0f, 0f, e.width.toFloat(), e.height * 0.72f,
+                        intArrayOf(
+                            ((glass * 0.34f * 255f).roundToInt() shl 24) or 0x00FFFFFF,
+                            ((glass * 0.12f * 255f).roundToInt() shl 24) or 0x00FFFFFF,
+                            0x00FFFFFF
+                        ),
+                        floatArrayOf(0f, 0.42f, 1f),
+                        Shader.TileMode.CLAMP
+                    )
+                }
+                canvas.drawRect(0f, 0f, e.width.toFloat(), e.height.toFloat(), sheen)
+                val rim = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = ((glass * 0.22f * 255f).roundToInt() shl 24) or 0x00FFFFFF
+                    style = Paint.Style.STROKE
+                    strokeWidth = max(1f, e.width / 180f)
+                }
+                canvas.drawRect(1f, 1f, e.width - 1f, e.height - 1f, rim)
+            }
             val pixels = IntArray(e.width * e.height)
             canvasBitmap.getPixels(pixels, 0, e.width, 0, 0, e.width, e.height)
             var p = e.offset
@@ -317,7 +339,8 @@ object Ca3FaceBuilder {
     private fun tintDigits(template: ByteArray, accentIndex: Int) {
         val colors = listOf(
             0xFF171717.toInt(), 0xFF4B72C2.toInt(), 0xFF2E8067.toInt(),
-            0xFF9A6AAB.toInt(), 0xFFB06A43.toInt(),
+            0xFF9A6AAB.toInt(), 0xFFB06A43.toInt(), 0xFF18A8B8.toInt(), 0xFFE05D8C.toInt(),
+            0xFF8A6CE0.toInt(), 0xFF91A94C.toInt(), 0xFFE0A12D.toInt(),
         )
         val color = colors.getOrElse(accentIndex) { colors.first() }
         val r = (color shr 16) and 0xff

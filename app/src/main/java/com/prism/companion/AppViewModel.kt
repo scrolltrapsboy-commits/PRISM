@@ -46,6 +46,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var ca3TemplateImported by mutableStateOf(ca3TemplateFile.isFile)
 
     init {
+        BleCommandBridge.manager = ble
         ble.refreshAdapter()
         // Save only real connected-watch samples, throttled by the store to one per minute.
         viewModelScope.launch {
@@ -150,7 +151,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun deletePreset(id: String) = viewModelScope.launch { store.deletePreset(id) }
     fun clearLogs() = viewModelScope.launch { store.clearLogs() }
 
-    override fun onCleared() { ble.release(); super.onCleared() }
+    override fun onCleared() { if (BleCommandBridge.manager === ble) BleCommandBridge.manager = null; ble.release(); super.onCleared() }
 
     companion object {
         fun newId(): String = UUID.randomUUID().toString().take(8)

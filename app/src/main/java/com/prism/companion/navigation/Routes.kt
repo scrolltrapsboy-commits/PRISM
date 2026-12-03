@@ -16,6 +16,7 @@ object Routes {
     const val WATCH_SETTINGS = "watch_settings"
     const val NOTIFICATIONS = "notifications"
     const val HEALTH = "health"
+    const val CALLING = "calling"
     const val SPORTS = "sports"
     const val SYNC = "sync"
     const val DEVICE_INFO = "device_info"

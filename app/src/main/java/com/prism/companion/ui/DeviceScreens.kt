@@ -121,8 +121,16 @@ fun NotificationsScreen(vm: AppViewModel, nav: Nav) {
         SectionLabel("Supported apps")
         GlassCard(padding = 0.dp) {
             row("n_wa", PIcon.Chat, "WhatsApp")(); RowDivider()
+            row("n_instagram", PIcon.Chat, "Instagram")(); RowDivider()
+            row("n_messenger", PIcon.Chat, "Messenger")(); RowDivider()
+            row("n_telegram", PIcon.Chat, "Telegram")(); RowDivider()
+            row("n_facebook", PIcon.Chat, "Facebook")(); RowDivider()
+            row("n_snapchat", PIcon.Chat, "Snapchat")(); RowDivider()
+            row("n_twitter", PIcon.Chat, "X")(); RowDivider()
+            row("n_linkedin", PIcon.Chat, "LinkedIn")(); RowDivider()
             row("n_gmail", PIcon.Mail, "Gmail")(); RowDivider()
-            row("n_cal", PIcon.Calendar, "Calendar")()
+            row("n_cal", PIcon.Calendar, "Calendar")(); RowDivider()
+            row("n_other", PIcon.Chat, "Other app notifications", "Forward notifications from other apps")()
         }
         GlassCard {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {

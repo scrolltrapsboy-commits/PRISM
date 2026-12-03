@@ -119,9 +119,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
     fun createAndUploadFace(imageBytes: ByteArray) {
         if (!ca3TemplateFile.isFile) return log("ERROR", "Import the official CA3 template before creating a photo face")
-        runCatching { Ca3FaceBuilder.build(ca3TemplateFile.readBytes(), imageBytes, faceDraft.accent) }
-            .onSuccess { uploadWatchFaceFile(it) }
-            .onFailure { log("ERROR", "Could not build custom face: ${it.message}") }
+        val accent = faceDraft.accent
+        viewModelScope.launch(Dispatchers.Default) {
+            runCatching { Ca3FaceBuilder.build(ca3TemplateFile.readBytes(), imageBytes, accent) }
+                .onSuccess { bytes -> withContext(Dispatchers.Main) { uploadWatchFaceFile(bytes) } }
+                .onFailure { log("ERROR", "Could not build custom face: ${it.message}") }
+        }
     }
     fun forgetWatch() {
         ble.disconnect()

@@ -106,6 +106,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun disconnect() = ble.disconnect()
     fun syncNow() { log("INFO", "Manual synchronise requested"); ble.refresh() }
     fun setWatchTime() = ble.setWatchTime()
+    fun setWatchClockFormat(use24Hour: Boolean) = ble.setClock24Hour(use24Hour)
     fun vibrateWatch() = ble.vibrateWatch()
     fun startLiveHeartRate() = ble.startLiveHeartRate()
     fun stopLiveHeartRate() = ble.stopLiveHeartRate()
@@ -123,13 +124,24 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         log("ERROR", "CA3 template rejected: ${it.message}")
         false
     }
-    fun createAndUploadFace(imageBytes: ByteArray) {
+    fun createAndUploadFace(imageBytes: ByteArray, brightness: Float = 1f, contrast: Float = 1f, saturation: Float = 1f) {
         if (!ca3TemplateFile.isFile) return log("ERROR", "Import the official CA3 template before creating a photo face")
+        if (imageBytes.isEmpty() || imageBytes.size > 15 * 1024 * 1024) return log("ERROR", "Choose an image smaller than 15 MB")
         val accent = faceDraft.accent
         viewModelScope.launch(Dispatchers.Default) {
-            runCatching { Ca3FaceBuilder.build(ca3TemplateFile.readBytes(), imageBytes, accent) }
+            runCatching { Ca3FaceBuilder.build(ca3TemplateFile.readBytes(), imageBytes, accent, brightness, contrast, saturation) }
                 .onSuccess { bytes -> withContext(Dispatchers.Main) { uploadWatchFaceFile(bytes) } }
                 .onFailure { log("ERROR", "Could not build custom face: ${it.message}") }
+        }
+    }
+    fun createAndUploadPresetFace() {
+        if (!ca3TemplateFile.isFile) return log("ERROR", "Import the official CA3 template before installing a generated face")
+        val name = faceDraft.name.ifBlank { "Liquid Glass" }
+        val accent = faceDraft.accent
+        viewModelScope.launch(Dispatchers.Default) {
+            runCatching { Ca3FaceBuilder.buildPreset(ca3TemplateFile.readBytes(), name, accent) }
+                .onSuccess { bytes -> withContext(Dispatchers.Main) { uploadWatchFaceFile(bytes) } }
+                .onFailure { log("ERROR", "Could not generate CA3 face: ${it.message}") }
         }
     }
     fun forgetWatch() {

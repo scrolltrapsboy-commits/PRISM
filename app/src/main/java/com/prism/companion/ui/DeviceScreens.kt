@@ -264,7 +264,8 @@ fun SyncScreen(vm: AppViewModel, nav: Nav) {
         }
         PrismButton("Synchronize Now", { vm.syncNow() }, icon = PIcon.Sync, enabled = s.isConnected)
         if (!s.isConnected) PrismButton("Reconnect", { s.address?.let { a -> vm.connect(com.prism.companion.bluetooth.ScanDevice(a, s.name, 0, emptySet())) } ?: nav.go(Routes.FIND_WATCH) }, kind = ButtonKind.Secondary)
-        if (s.protocolReady) {\n        SectionLabel("WA37V1 command controls")
+        if (s.protocolReady) {
+        SectionLabel("WA37V1 command controls")
         GlassCard {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 PText("Nordic UART", PrismType.TitleMd)
@@ -285,7 +286,8 @@ fun SyncScreen(vm: AppViewModel, nav: Nav) {
             }
             PrismButton("Send test notification", { vm.sendTestNotification() }, enabled = s.protocolReady, kind = ButtonKind.Secondary)
         }
-        }\n        SectionLabel("Last data received")
+        }
+        SectionLabel("Last data received")
         GlassCard(padding = 0.dp) {
             ListRow(PIcon.Battery, "Battery level", s.battery?.let { "$it% · ${formatTime(s.batteryReadAt)}" } ?: "No value received") { StatusPill(if (s.battery != null) "Verified" else "None", if (s.battery != null) Tone.Success else Tone.Neutral) }
             RowDivider()

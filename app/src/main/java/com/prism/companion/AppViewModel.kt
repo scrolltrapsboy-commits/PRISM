@@ -91,6 +91,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private fun ensureBundledCa3Template() {
         viewModelScope.launch(Dispatchers.IO) {
             try {
+                // Import the supplied boAt Crest CA3 templates and model-matched sports artwork.
+                runCatching { BoatCrestResourcePack.extract(application, File(application.filesDir, "boat_crest_resources")) }
                 val existingIsValid = ca3TemplateFile.isFile && runCatching {
                     Ca3FaceBuilder.validateTemplate(ca3TemplateFile.readBytes())
                 }.isSuccess
@@ -290,6 +292,26 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             runCatching { Ca3FaceBuilder.buildPreset(ca3TemplateFile.readBytes(), name, accent, draft.background.coerceIn(0, 15), draft.glassOpacity) }
                 .onSuccess { bytes -> withContext(Dispatchers.Main) { uploadWatchFaceFile(bytes) } }
                 .onFailure { log("ERROR", "Could not generate CA3 face: ${it.message}") }
+        }
+    }
+
+    /** Builds a real WA37V1 CA3 sports face from a matching boAt Crest resource. */
+    fun createAndUploadCrestFace(fileName: String) {
+        if (fileName !in setOf("cricket_bg_ca3.bmp", "football_ca3.bmp")) {
+            return log("ERROR", "Unsupported boAt Crest face asset")
+        }
+        if (!ca3TemplateFile.isFile) return log("ERROR", "The official WA37V1 CA3 template is not ready")
+        val draft = faceDraft
+        viewModelScope.launch(Dispatchers.Default) {
+            runCatching {
+                val image = File(application.filesDir, "boat_crest_resources/$fileName")
+                require(image.isFile) { "Install boAt Crest and reopen PRISM to import its original sports artwork" }
+                Ca3FaceBuilder.build(ca3TemplateFile.readBytes(), image.readBytes(), draft.accent,
+                    draft.imageBrightness, draft.imageContrast, draft.imageSaturation,
+                    draft.imageZoom, draft.imageOffsetX, draft.imageOffsetY)
+            }.onSuccess { bytes ->
+                withContext(Dispatchers.Main) { uploadWatchFaceFile(bytes) }
+            }.onFailure { log("ERROR", "Could not build boAt Crest sports face: ${it.message}") }
         }
     }
     fun forgetWatch() {

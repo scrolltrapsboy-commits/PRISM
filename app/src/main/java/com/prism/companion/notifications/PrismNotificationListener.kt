@@ -1,6 +1,8 @@
 package com.prism.companion.notifications
 
 import android.app.Notification
+import android.content.ComponentName
+import android.media.session.MediaSessionManager
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import com.prism.companion.bluetooth.BleCommandBridge
@@ -17,6 +19,27 @@ import java.util.concurrent.ConcurrentHashMap
 class PrismNotificationListener : NotificationListenerService() {
     private val worker = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val lastPayload = ConcurrentHashMap<String, String>()
+    private var mediaSessionManager: MediaSessionManager? = null
+    private val sessionsChanged = MediaSessionManager.OnActiveSessionsChangedListener { controllers ->
+        MusicSessionBridge.update(controllers)
+    }
+
+    override fun onListenerConnected() {
+        super.onListenerConnected()
+        mediaSessionManager = getSystemService(MEDIA_SESSION_SERVICE) as? MediaSessionManager
+        runCatching {
+            val component = ComponentName(this, PrismNotificationListener::class.java)
+            mediaSessionManager?.addOnActiveSessionsChangedListener(sessionsChanged, component)
+            MusicSessionBridge.update(mediaSessionManager?.getActiveSessions(component))
+        }
+    }
+
+    override fun onListenerDisconnected() {
+        runCatching { mediaSessionManager?.removeOnActiveSessionsChangedListener(sessionsChanged) }
+        mediaSessionManager = null
+        MusicSessionBridge.update(null)
+        super.onListenerDisconnected()
+    }
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         if (sbn.packageName == packageName) return
@@ -49,6 +72,8 @@ class PrismNotificationListener : NotificationListenerService() {
     }
 
     override fun onDestroy() {
+        runCatching { mediaSessionManager?.removeOnActiveSessionsChangedListener(sessionsChanged) }
+        MusicSessionBridge.update(null)
         worker.cancel()
         super.onDestroy()
     }

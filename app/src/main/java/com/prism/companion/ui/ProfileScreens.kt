@@ -136,6 +136,9 @@ fun ProfileScreen(vm: AppViewModel, nav: Nav) {
                     updateChecking = false
                 }
             }, enabled = activity != null && !updateChecking)
+            if (updateInfo != null) {
+                if (updateInfo!!.notes.isNotBlank()) PText(updateInfo!!.notes.take(1200), PrismType.LabelSm, c.onSurfaceVariant)
+            }
             if (updateInfo != null && downloadedUpdate == null) {
                 PrismButton("Download update", {
                     if (activity != null) updateScope.launch {

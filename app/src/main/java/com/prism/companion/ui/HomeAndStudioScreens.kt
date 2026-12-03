@@ -188,11 +188,11 @@ fun FaceStudioScreen(vm: AppViewModel, nav: Nav) {
             context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.freewatchfaces.com/compatibility-checker")))
         }, kind = ButtonKind.Secondary, icon = PIcon.Language)
         PText("Third-party gallery: choose an image face compatible with boAt, download the image, then import it below. These are image backgrounds, not Wear OS face binaries.", PrismType.LabelSm, c.onSurfaceVariant)
-        SectionLabel("Phone preview layout only")
+        SectionLabel("Phone preview style only")
         PillChoice(listOf("Digital", "Analog", "Minimal"), f.style, { vm.faceDraft = f.copy(style = it) })
         GlassCard {
             PText("Customize surface", PrismType.TitleMd)
-            PText("Preview background · phone only", PrismType.BodyMd, c.onSurfaceVariant)
+            PText("Background palette · preview and generated Liquid Glass face", PrismType.BodyMd, c.onSurfaceVariant)
             Row(horizontalArrangement = Arrangement.spacedBy(Space.Md)) {
                 listOf(
                     Color(0xFFFFFFFF), Color(0xFFF0F3F7), Color(0xFFDCEBE8), Color(0xFFD9DEE5),
@@ -218,7 +218,7 @@ fun FaceStudioScreen(vm: AppViewModel, nav: Nav) {
                     Box(Modifier.size(30.dp).clip(CircleShape).background(col).border(if (f.accent == i) 3.dp else 1.dp, if (f.accent == i) c.primary else c.outlineVariant, CircleShape).clickable { vm.faceDraft = f.copy(accent = i) })
                 }
             }
-            SectionLabel("Photo effects · applied to the installed face")
+            SectionLabel("Image effects · applied to the installed photo face")
             LabeledSlider("Brightness", "${(f.imageBrightness * 100).toInt()}%", f.imageBrightness, 0.5f..1.5f) { vm.faceDraft = f.copy(imageBrightness = it) }
             LabeledSlider("Contrast", "${(f.imageContrast * 100).toInt()}%", f.imageContrast, 0.5f..1.5f) { vm.faceDraft = f.copy(imageContrast = it) }
             LabeledSlider("Saturation", "${(f.imageSaturation * 100).toInt()}%", f.imageSaturation, 0f..2f) { vm.faceDraft = f.copy(imageSaturation = it) }

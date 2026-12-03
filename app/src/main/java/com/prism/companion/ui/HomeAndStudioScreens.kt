@@ -1,0 +1,271 @@
+package com.prism.companion.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.prism.companion.AppViewModel
+import com.prism.companion.bluetooth.LinkState
+import com.prism.companion.capabilities.CapabilityId
+import com.prism.companion.designsystem.*
+import com.prism.companion.navigation.Nav
+import com.prism.companion.navigation.Routes
+import com.prism.companion.prismos.*
+import com.prism.companion.storage.AppearancePreset
+import kotlinx.coroutines.delay
+
+// 6 ─────────────────────────────────────────────────── Home dashboard
+@Composable
+fun HomeScreen(vm: AppViewModel, nav: Nav) {
+    val c = Prism.colors
+    val s by vm.bleState.collectAsStateWithLifecycle()
+    val d by vm.data.collectAsStateWithLifecycle()
+    val now by rememberNow()
+    val battery = vm.battery(s, d); val hr = vm.heartRate(s, d); val steps = vm.steps(d); val kcal = vm.calories(d)
+    val linkText = when {
+        d.demoMode -> "Demo mode" ; s.isConnected -> s.name ?: "Connected"
+        s.link == LinkState.CONNECTING || s.link == LinkState.RECONNECTING || s.link == LinkState.DISCOVERING -> "Connecting…"
+        else -> "Not connected"
+    }
+    val tone = if (d.demoMode) Tone.Warning else if (s.isConnected) Tone.Success else Tone.Neutral
+    PrismScreen(null, nav, route = Routes.HOME, showBack = false) {
+        Row(Modifier.fillMaxWidth().padding(top = Space.Md), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.Sm), verticalAlignment = Alignment.CenterVertically) {
+                PText("PRISM", PrismType.HeadlineMd); StatusPill(linkText, tone)
+            }
+            RoundIconButton(PIcon.Bell, "Notifications", { nav.go(Routes.NOTIFICATIONS) })
+        }
+        GlassCard(onClick = { if (s.isConnected || d.demoMode) nav.go(Routes.DEVICE_INFO) else nav.go(Routes.FIND_WATCH) }) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.Lg)) {
+                WatchBezel(size = 132.dp) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        PText(now.dayLine(), PrismType.MonoSm, c.onSurfaceVariant)
+                        PText(now.hhmm(), PrismType.HeadlineLg)
+                        PText(hr.text("bpm", "— bpm"), PrismType.MonoSm, c.onSurfaceVariant)
+                    }
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.Xs)) {
+                    PText(if (d.demoMode) "Demo watch" else s.name ?: "No watch connected", PrismType.TitleLg)
+                    PText(if (s.isConnected) "${s.info.model ?: "Model not reported"}${s.info.firmware?.let { " · FW $it" } ?: ""}" else "Tap to find your watch", PrismType.BodyMd, c.onSurfaceVariant)
+                    Row(horizontalArrangement = Arrangement.spacedBy(Space.Xs), verticalAlignment = Alignment.CenterVertically) {
+                        PIconView(PIcon.Battery, c.onSurfaceVariant, 18.dp)
+                        PText(battery.text("%", "—"), PrismType.MonoMd)
+                        if (battery.isDemo) StatusPill("demo", Tone.Warning)
+                    }
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.Sm)) {
+                StatusPill(if (s.isConnected) "BLE connected" else "BLE idle", if (s.isConnected) Tone.Success else Tone.Neutral)
+                StatusPill(s.batteryReadAt?.let { "Read ${formatTime(it)}" } ?: "No device read yet")
+            }
+        }
+        SectionLabel("Quick actions")
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.Md)) {
+            TelemetryTile(PIcon.Watch, "Faces", "Watch Faces", Modifier.weight(1f), onClick = { nav.tab(Routes.FACE_STUDIO) })
+            TelemetryTile(PIcon.Studio, "Studio", "Boot Studio", Modifier.weight(1f), onClick = { nav.tab(Routes.BOOT_STUDIO) })
+            TelemetryTile(PIcon.Tune, "Watch", "Settings", Modifier.weight(1f), onClick = { nav.go(Routes.WATCH_SETTINGS) })
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            SectionLabel("Activity overview")
+            Row(Modifier.clickable { nav.go(Routes.HEALTH) }.padding(Space.Sm)) { PText("Health details", PrismType.LabelMd) }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.Md)) {
+            TelemetryTile(PIcon.Walk, "Steps", steps.text("", "Not supported"), Modifier.weight(1f), steps.isDemo, { nav.go(Routes.HEALTH) })
+            TelemetryTile(PIcon.Heart, "Heart rate", hr.text("bpm", "No reading"), Modifier.weight(1f), hr.isDemo, { nav.go(Routes.HEALTH) })
+            TelemetryTile(PIcon.Fire, "Calories", kcal.text("kcal", "Not supported"), Modifier.weight(1f), kcal.isDemo, { nav.go(Routes.HEALTH) })
+        }
+        SectionLabel("Recent device activity")
+        GlassCard(padding = 0.dp) {
+            val recent = d.logs.takeLast(2).reversed()
+            if (recent.isEmpty()) ListRow(PIcon.Sync, "No activity yet", "Events appear here after you connect or sync.")
+            else recent.forEach { ListRow(PIcon.Sync, it.message, "${formatTime(it.time)} · ${it.level}", onClick = { nav.go(Routes.DIAGNOSTICS) }); RowDivider() }
+            ListRow(PIcon.Palette, "Appearance Studio", "Theme and glass tuning", onClick = { nav.go(Routes.APPEARANCE) })
+            RowDivider()
+            ListRow(PIcon.Screen, "Open PRISM OS Watch UI", "Interactive prototype · not installed on the watch", onClick = { nav.go(Routes.WATCH_UI) })
+        }
+    }
+}
+
+// 7 ─────────────────────────────────────────────────── Watch face studio
+@Composable
+fun FaceStudioScreen(vm: AppViewModel, nav: Nav) {
+    val c = Prism.colors
+    val s by vm.bleState.collectAsStateWithLifecycle()
+    val d by vm.data.collectAsStateWithLifecycle()
+    val caps by vm.capabilities.collectAsStateWithLifecycle()
+    val now by rememberNow()
+    val f = vm.faceDraft
+    val canApply = caps.firstOrNull { it.id == CapabilityId.WATCH_FACE_TRANSFER }?.usable == true
+    PrismScreen("Watch Face Studio", nav, route = Routes.FACE_STUDIO, showBack = false, trailing = { RoundIconButton(PIcon.Bookmark, "Library", { nav.go(Routes.SAVED) }) }) {
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            WatchBezel(size = 240.dp) {
+                WatchFacePreview(f, now, vm.heartRate(s, d).text("bpm", "— bpm"), vm.battery(s, d).text("%", "—"), 240.dp)
+            }
+        }
+        PText("On-phone preview using the phone clock.", PrismType.LabelSm, c.onSurfaceVariant, align = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+        PillChoice(listOf("Digital", "Analog", "Minimal"), f.style, { vm.faceDraft = f.copy(style = it) })
+        GlassCard {
+            PText("Customize surface", PrismType.TitleMd)
+            PText("Dial background", PrismType.BodyMd, c.onSurfaceVariant)
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.Md)) {
+                listOf(c.surfaceLowest, c.surfaceLow, c.surfaceHigh).forEachIndexed { i, col ->
+                    Box(Modifier.size(32.dp).clip(CircleShape).background(col).border(if (f.background == i) 2.dp else 1.dp, if (f.background == i) c.primary else c.outlineVariant, CircleShape).clickable { vm.faceDraft = f.copy(background = i) })
+                }
+            }
+            RowDivider()
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                PText("Show date & telemetry", PrismType.TitleMd); PrismToggle(f.showTelemetry, { vm.faceDraft = f.copy(showTelemetry = it) })
+            }
+            PrismTextField(f.name, { vm.faceDraft = f.copy(name = it.take(32)) }, "Design name")
+        }
+        if (!canApply) UnavailableBanner("Applying a face to the watch is unavailable: no verified watch-face transfer exists for this device. Designs are saved on this phone only.")
+        Row(horizontalArrangement = Arrangement.spacedBy(Space.Md)) {
+            PrismButton("Save Favourite", { vm.saveFace(true) }, Modifier.weight(1f), icon = PIcon.Heart, kind = ButtonKind.Secondary)
+            PrismButton("Apply & Sync", { }, Modifier.weight(1f), icon = PIcon.Sync, enabled = canApply)
+        }
+    }
+}
+
+@Composable
+fun DropdownField(value: String, options: List<String>, onSelect: (String) -> Unit, modifier: Modifier = Modifier) {
+    val c = Prism.colors
+    var open by remember { mutableStateOf(false) }
+    Box(modifier) {
+        Row(Modifier.fillMaxWidth().clip(PrismShapes.Default).background(c.surfaceLow).border(1.dp, c.outlineVariant, PrismShapes.Default).clickable { open = true }.padding(horizontal = Space.Md, vertical = 12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            PText(value, PrismType.BodyMd, modifier = Modifier.weight(1f), maxLines = 1); PIconView(PIcon.Chevron, c.outline, 18.dp)
+        }
+        DropdownMenu(open, { open = false }) {
+            options.forEach { o -> DropdownMenuItem(text = { Text(o, style = PrismType.BodyMd) }, onClick = { onSelect(o); open = false }) }
+        }
+    }
+}
+
+// 8 ─────────────────────────────────────────────────── Boot animation studio
+@Composable
+fun BootStudioScreen(vm: AppViewModel, nav: Nav) {
+    val c = Prism.colors
+    val caps by vm.capabilities.collectAsStateWithLifecycle()
+    val b = vm.bootDraft
+    var playing by remember { mutableStateOf(true) }
+    val canTransfer = caps.firstOrNull { it.id == CapabilityId.BOOT_ANIMATION_TRANSFER }?.usable == true
+    PrismScreen("Boot Studio", nav, route = Routes.BOOT_STUDIO, showBack = false, trailing = {
+        RoundIconButton(PIcon.Palette, "Appearance", { nav.go(Routes.APPEARANCE) })
+    }) {
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            WatchBezel(size = 240.dp) { BootAnimationPreview(b, vm.bootPlayKey, playing, 240.dp) }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.Sm, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
+            RoundIconButton(if (playing) PIcon.Pause else PIcon.Play, if (playing) "Pause" else "Play", { playing = !playing }, filled = true)
+            RoundIconButton(PIcon.Replay, "Replay", { vm.bootPlayKey++; playing = true })
+            RoundIconButton(PIcon.Fullscreen, "Full-screen preview", { nav.go(Routes.ANIM_PREVIEW) })
+        }
+        GlassCard {
+            PText("Custom startup text", PrismType.TitleMd)
+            PrismTextField(b.text, { vm.bootDraft = b.copy(text = it.take(16)); vm.bootPlayKey++ }, "Name, word or sentence")
+            PText("Typography", PrismType.LabelMd, c.onSurfaceVariant)
+            DropdownField(b.font, BootFonts, { vm.bootDraft = b.copy(font = it) })
+            PText("Animation style", PrismType.LabelMd, c.onSurfaceVariant)
+            DropdownField(b.animation, BootAnimationStyles, { vm.bootDraft = b.copy(animation = it); vm.bootPlayKey++; playing = true })
+            LabeledSlider("Font size", "${b.sizePx}px", b.sizePx.toFloat(), 14f..34f) { vm.bootDraft = b.copy(sizePx = it.toInt()) }
+            LabeledSlider("Letter spacing", "${b.spacingPx}px", b.spacingPx.toFloat(), 0f..10f) { vm.bootDraft = b.copy(spacingPx = it.toInt()) }
+            PText("Alignment", PrismType.LabelMd, c.onSurfaceVariant)
+            PillChoice(listOf("L", "C", "R"), b.align, { vm.bootDraft = b.copy(align = it) })
+            LabeledSlider("Speed", String.format("%.1fx", b.speed), b.speed, 0.5f..2f) { vm.bootDraft = b.copy(speed = Math.round(it * 10) / 10f) }
+            PText("Surface theme", PrismType.LabelMd, c.onSurfaceVariant)
+            PillChoice(BootThemes, b.theme, { vm.bootDraft = b.copy(theme = it) })
+            PrismTextField(b.name, { vm.bootDraft = b.copy(name = it.take(32)) }, "Preset name")
+        }
+        UnavailableBanner(if (canTransfer) "Transfer is available." else "Persistent boot flash is a prototype: updating the watch is unavailable because no verified PRISM OS handshake or boot-animation transfer exists. Presets are saved on this phone only.")
+        Row(horizontalArrangement = Arrangement.spacedBy(Space.Md)) {
+            PrismButton("Save Preset", { vm.saveBoot() }, Modifier.weight(1f), kind = ButtonKind.Secondary)
+            PrismButton("Update Watch", { }, Modifier.weight(1f), icon = PIcon.Update, enabled = canTransfer)
+        }
+    }
+}
+
+@Composable
+fun LabeledSlider(label: String, valueText: String, value: Float, range: ClosedFloatingPointRange<Float>, onChange: (Float) -> Unit) {
+    val c = Prism.colors
+    Column {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { PText(label, PrismType.LabelMd, c.onSurfaceVariant); PText(valueText, PrismType.MonoSm) }
+        PrismSlider(value, onChange, range)
+    }
+}
+
+// 9 ─────────────────────────────────────────────────── Full-screen animation preview
+@Composable
+fun AnimPreviewScreen(vm: AppViewModel, nav: Nav) {
+    val c = Prism.colors
+    val caps by vm.capabilities.collectAsStateWithLifecycle()
+    val canTransfer = caps.firstOrNull { it.id == CapabilityId.BOOT_ANIMATION_TRANSFER }?.usable == true
+    var playing by remember { mutableStateOf(true) }
+    PrismScreen("Full-Screen Preview", nav, trailing = { PText("Edit", PrismType.LabelLg, modifier = Modifier.clickable { nav.back() }.padding(Space.Sm)) }, subtitle = "Preview · on this phone only") {
+        BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            val size = minOf(maxWidth, 320.dp)
+            WatchBezel(size = size) { BootAnimationPreview(vm.bootDraft, vm.bootPlayKey, playing, size) }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.Sm, Alignment.CenterHorizontally)) {
+            RoundIconButton(if (playing) PIcon.Pause else PIcon.Play, if (playing) "Pause" else "Play", { playing = !playing }, filled = true)
+            RoundIconButton(PIcon.Replay, "Replay", { vm.bootPlayKey++; playing = true })
+        }
+        PrismButton("Save Preset", { vm.saveBoot() }, kind = ButtonKind.Secondary)
+        PrismButton("Apply When Supported", { }, enabled = canTransfer)
+        if (!canTransfer) PText("Apply is disabled until the watch exposes a verified boot-animation transfer.", PrismType.LabelSm, c.onSurfaceVariant)
+    }
+}
+
+// 10 ────────────────────────────────────────────────── Appearance studio
+@Composable
+fun AppearanceScreen(vm: AppViewModel, nav: Nav) {
+    val c = Prism.colors
+    val d by vm.data.collectAsStateWithLifecycle()
+    var t by remember { mutableFloatStateOf(vm.data.value.glassTransparency.toFloat()) }
+    var bl by remember { mutableFloatStateOf(vm.data.value.glassBlur.toFloat()) }
+    var br by remember { mutableFloatStateOf(vm.data.value.glassBrightness.toFloat()) }
+    LaunchedEffect(t, bl, br) { delay(350); vm.setGlass(t.toInt(), bl.toInt(), br.toInt()) }
+    PrismScreen("Appearance Studio", nav, trailing = { StatusPill("Saved locally", Tone.Success) }) {
+        SectionLabel("Theme system")
+        Row(horizontalArrangement = Arrangement.spacedBy(Space.Md)) {
+            ThemeCard("White Liquid Glass", "Primary OS identity", false, !d.darkTheme, Modifier.weight(1f)) { vm.setDark(false) }
+            ThemeCard("Obsidian Glass", "Optional dark variant", true, d.darkTheme, Modifier.weight(1f)) { vm.setDark(true) }
+        }
+        GlassCard {
+            PText("Optical surface controls", PrismType.TitleMd)
+            LabeledSlider("Glass transparency", "${t.toInt()}%", t, 40f..95f) { t = it }
+            LabeledSlider("Blur intensity", "${bl.toInt()}px", bl, 8f..40f) { bl = it }
+            LabeledSlider("Interface brightness", "${br.toInt()}%", br, 20f..100f) { br = it }
+            PText("Transparency applies to every glass surface in this app now. Blur and brightness are stored for the watch-side preview.", PrismType.LabelSm, c.onSurfaceVariant)
+        }
+        GlassCard(padding = 0.dp) {
+            ListRow(PIcon.Palette, "Icon style", "Minimal outlined"); RowDivider()
+            ListRow(PIcon.Studio, "Typography", "Wix Display + Instrument (system fallback fonts until font files are added)"); RowDivider()
+            ListRow(PIcon.Sync, "Animation smoothness", "120 / 180 / 280 ms motion curves")
+        }
+        UnavailableBanner("Presets are applied to this app only. Pushing an appearance to the watch is unavailable until PRISM OS is verified.")
+        PrismButton("Save as preset", { vm.savePreset(AppearancePreset(AppViewModel.newId(), if (d.darkTheme) "Obsidian Glass" else "White Liquid Glass", d.darkTheme, t.toInt(), bl.toInt(), br.toInt())); nav.go(Routes.SAVED) })
+    }
+}
+
+@Composable
+private fun ThemeCard(title: String, sub: String, dark: Boolean, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val c = Prism.colors
+    val bg = if (dark) Color(0xFF121214) else Color.White
+    val fg = if (dark) Color(0xFFF5F5F7) else Color(0xFF171717)
+    Column(modifier.clip(PrismShapes.Md).background(bg).border(if (selected) 2.dp else 1.dp, if (selected) c.primary else c.outlineVariant, PrismShapes.Md).clickable(onClick = onClick).padding(Space.Md), verticalArrangement = Arrangement.spacedBy(Space.Xs)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { PIconView(PIcon.Palette, fg, 20.dp); if (selected) PIconView(PIcon.CheckCircle, fg, 18.dp) }
+        PText(title, PrismType.TitleMd, fg); PText(sub, PrismType.LabelSm, fg.copy(alpha = 0.7f))
+    }
+}

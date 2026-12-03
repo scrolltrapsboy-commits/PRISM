@@ -1,0 +1,130 @@
+package com.prism.companion.prismos
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.prism.companion.designsystem.*
+import com.prism.companion.storage.BootDesign
+import com.prism.companion.storage.WatchFaceDesign
+import java.util.Calendar
+import java.util.Date
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.sin
+
+val BootAnimationStyles = listOf(
+    "Sequential Appearance", "Letters One by One", "Pop-Forming Text", "Blur-to-Clear Reveal",
+    "Bouncing Letters", "Particle Formation", "Smooth Fade & Reveal", "Samsung-Inspired Seq",
+)
+val BootFonts = listOf("Wix Madefor Display", "Instrument Sans", "Spline Sans Mono")
+val BootThemes = listOf("White Glass", "Silver", "Obsidian")
+
+fun bootThemeColors(theme: String): Pair<Color, Color> = when (theme) {
+    "Silver" -> Color(0xFFE5E5E7) to Color(0xFF171717)
+    "Obsidian" -> Color(0xFF0C0C0E) to Color(0xFFF5F5F7)
+    else -> Color(0xFFFFFFFF) to Color(0xFF171717)
+}
+
+private fun hash(i: Int, k: Int): Float = (((i * 37 + k * 17 + 11) % 7) - 3) / 3f
+
+/** Local, on-phone animation preview. Nothing here is transferred to a watch. */
+@Composable
+fun BootAnimationPreview(d: BootDesign, playKey: Int, playing: Boolean, bezel: Dp, modifier: Modifier = Modifier) {
+    val (bg, fg) = bootThemeColors(d.theme)
+    val progress = remember { Animatable(0f) }
+    var lastKey by remember { mutableIntStateOf(-1) }
+    LaunchedEffect(playKey, playing, d.speed, d.animation) {
+        if (lastKey != playKey) { progress.snapTo(0f); lastKey = playKey }
+        if (playing && progress.value < 1f) {
+            progress.animateTo(1f, tween(((1f - progress.value) * 2400f / d.speed).toInt().coerceAtLeast(1), easing = LinearEasing))
+        }
+    }
+    val text = d.text.ifEmpty { " " }
+    val n = text.length
+    val avail = bezel.value * 0.72f
+    var fs = d.sizePx.toFloat()
+    val cw = fs * 0.62f + d.spacingPx
+    if (n * cw > avail) fs = ((avail / n - d.spacingPx) / 0.62f).coerceAtLeast(8f)
+    val p = progress.value
+    val wholeBlur = if (d.animation == "Blur-to-Clear Reveal") ((1f - p) * 14f).dp else 0.dp
+    val arrangement = when (d.align) { "L" -> Arrangement.Start; "R" -> Arrangement.End; else -> Arrangement.Center }
+    Box(modifier.fillMaxSize().background(bg), contentAlignment = Alignment.Center) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = bezel * 0.12f).blur(wholeBlur),
+            horizontalArrangement = Arrangement.spacedBy(d.spacingPx.dp, when (d.align) { "L" -> Alignment.Start; "R" -> Alignment.End; else -> Alignment.CenterHorizontally }),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            text.forEachIndexed { i, ch ->
+                val l = (p * (n + 1) - i).coerceIn(0f, 1f)
+                var a = 1f; var sc = 1f; var ty = 0f; var tx = 0f
+                when (d.animation) {
+                    "Sequential Appearance" -> { a = l; ty = (1 - l) * 6f }
+                    "Letters One by One" -> a = if (l > 0f) 1f else 0f
+                    "Pop-Forming Text" -> { a = l; sc = l + 0.3f * sin(PI * l).toFloat() }
+                    "Blur-to-Clear Reveal" -> a = p
+                    "Bouncing Letters" -> { a = minOf(1f, l * 3f); ty = -(1 - l) * 30f * abs(cos(l * PI * 3).toFloat()) }
+                    "Particle Formation" -> { a = l; tx = (1 - l) * hash(i, 0) * 40f; ty = (1 - l) * hash(i, 1) * 40f }
+                    "Smooth Fade & Reveal" -> { a = p; sc = 0.96f + 0.04f * p }
+                    else -> { a = l; ty = (1 - l) * 14f; sc = 0.9f + 0.1f * l }
+                }
+                Text(
+                    ch.toString(), color = fg,
+                    style = TextStyle(fontFamily = Fonts.byName(d.font), fontSize = fs.sp, fontWeight = FontWeight.SemiBold),
+                    modifier = Modifier.graphicsLayer { alpha = a; scaleX = sc; scaleY = sc; translationX = tx * density; translationY = ty * density },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun WatchFacePreview(f: WatchFaceDesign, now: Date, hrText: String, batteryText: String, bezel: Dp, modifier: Modifier = Modifier) {
+    val c = Prism.colors
+    val bg = when (f.background) { 1 -> c.surfaceLow; 2 -> c.surfaceHigh; else -> c.surfaceLowest }
+    val cal = remember(now) { Calendar.getInstance().apply { time = now } }
+    val time = String.format("%02d:%02d", cal.get(Calendar.HOUR_OF_DAY), cal.get(Calendar.MINUTE))
+    Box(modifier.fillMaxSize().background(bg), contentAlignment = Alignment.Center) {
+        when (f.style) {
+            "Analog" -> {
+                val ink = c.onSurface; val tick = c.outline
+                Canvas(Modifier.fillMaxSize().padding(bezel * 0.06f)) {
+                    val r = size.minDimension / 2f; val ctr = center
+                    for (k in 0 until 12) {
+                        val a = k * 30 * PI / 180
+                        drawLine(tick, Offset(ctr.x + (r * 0.86f) * sin(a).toFloat(), ctr.y - (r * 0.86f) * cos(a).toFloat()), Offset(ctr.x + r * 0.95f * sin(a).toFloat(), ctr.y - r * 0.95f * cos(a).toFloat()), strokeWidth = if (k % 3 == 0) 5f else 2f, cap = StrokeCap.Round)
+                    }
+                    val h = ((cal.get(Calendar.HOUR) + cal.get(Calendar.MINUTE) / 60f) * 30) * PI / 180
+                    val m = cal.get(Calendar.MINUTE) * 6 * PI / 180
+                    drawLine(ink, ctr, Offset(ctr.x + r * 0.5f * sin(h).toFloat(), ctr.y - r * 0.5f * cos(h).toFloat()), strokeWidth = 9f, cap = StrokeCap.Round)
+                    drawLine(ink, ctr, Offset(ctr.x + r * 0.78f * sin(m).toFloat(), ctr.y - r * 0.78f * cos(m).toFloat()), strokeWidth = 6f, cap = StrokeCap.Round)
+                    drawCircle(ink, 8f, ctr)
+                }
+                if (f.showTelemetry) Box(Modifier.fillMaxSize().padding(bottom = bezel * 0.2f), contentAlignment = Alignment.BottomCenter) { PText(cal.get(Calendar.DAY_OF_MONTH).toString().padStart(2, '0'), PrismType.MonoMd, c.onSurfaceVariant) }
+            }
+            "Minimal" -> PText(time, PrismType.HeadlineLg)
+            else -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                if (f.showTelemetry) PText(String.format("%1\$ta · %1\$tb %1\$td", now).uppercase(), PrismType.MonoSm, c.onSurfaceVariant)
+                PText(time, PrismType.DisplayLgMobile)
+                if (f.showTelemetry) PText("$hrText · $batteryText", PrismType.MonoSm, c.onSurfaceVariant)
+            }
+        }
+    }
+}

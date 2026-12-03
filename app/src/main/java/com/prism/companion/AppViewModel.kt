@@ -1,0 +1,113 @@
+package com.prism.companion
+
+import android.app.Application
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.prism.companion.bluetooth.BleManager
+import com.prism.companion.bluetooth.BleState
+import com.prism.companion.bluetooth.LinkState
+import com.prism.companion.bluetooth.ScanDevice
+import com.prism.companion.capabilities.Capability
+import com.prism.companion.capabilities.CapabilityEngine
+import com.prism.companion.core.DemoData
+import com.prism.companion.core.Reading
+import com.prism.companion.core.Source
+import com.prism.companion.storage.*
+import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import java.util.UUID
+
+class AppViewModel(app: Application) : AndroidViewModel(app) {
+    private val store = PrismStore(app)
+
+    fun log(level: String, message: String) {
+        viewModelScope.launch { store.appendLog(LogEntry(System.currentTimeMillis(), level, message)) }
+    }
+
+    val ble = BleManager(app, viewModelScope, ::log)
+
+    val data: StateFlow<StoreData> = store.data.stateIn(viewModelScope, SharingStarted.Eagerly, StoreData())
+    val bleState: StateFlow<BleState> = ble.state
+    val capabilities: StateFlow<List<Capability>> =
+        ble.state.map { CapabilityEngine.evaluate(it.observed) }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, CapabilityEngine.evaluate(BleState().observed))
+
+    // Shared editing drafts
+    var faceDraft by mutableStateOf(WatchFaceDesign(newId(), "Pure Glass Digital", "Digital", 0, true))
+    var bootDraft by mutableStateOf(defaultBoot())
+    var bootPlayKey by mutableStateOf(0)
+
+    init {
+        ble.refreshAdapter()
+        viewModelScope.launch {
+            ble.state.map { it.link to it.address }.distinctUntilChanged().collect { (link, addr) ->
+                if (link == LinkState.CONNECTED && addr != null) {
+                    store.upsertDevice(SavedDevice(addr, ble.state.value.name ?: "BLE device", System.currentTimeMillis()))
+                    log("INFO", "Connected to ${ble.state.value.name ?: addr}")
+                }
+            }
+        }
+    }
+
+    // ----- telemetry (device data only, demo clearly separated)
+    fun battery(s: BleState, d: StoreData): Reading = when {
+        d.demoMode -> Reading(DemoData.BATTERY, Source.DEMO)
+        s.battery != null && s.isConnected -> Reading(s.battery, Source.DEVICE)
+        else -> Reading(null, Source.NONE)
+    }
+    fun heartRate(s: BleState, d: StoreData): Reading = when {
+        d.demoMode -> Reading(DemoData.HEART_RATE, Source.DEMO)
+        s.heartRate != null && s.isConnected -> Reading(s.heartRate, Source.DEVICE)
+        else -> Reading(null, Source.NONE)
+    }
+    /** No documented characteristic exists for steps/calories; only demo mode shows values. */
+    fun steps(d: StoreData) = if (d.demoMode) Reading(DemoData.STEPS, Source.DEMO) else Reading(null, Source.NONE)
+    fun calories(d: StoreData) = if (d.demoMode) Reading(DemoData.CALORIES, Source.DEMO) else Reading(null, Source.NONE)
+
+    // ----- BLE actions
+    fun startScan() = ble.startScan()
+    fun stopScan() = ble.stopScan()
+    fun refreshAdapter() = ble.refreshAdapter()
+    fun connect(d: ScanDevice) { ble.connect(d.address, d.name) }
+    fun disconnect() = ble.disconnect()
+    fun syncNow() { log("INFO", "Manual synchronise requested"); ble.refresh() }
+    fun forgetWatch() {
+        ble.disconnect()
+        viewModelScope.launch { store.clearDevices() }
+        log("INFO", "Watch forgotten on this phone")
+    }
+
+    // ----- preferences
+    fun completeOnboarding(demo: Boolean) = viewModelScope.launch { store.setDemo(demo); store.setOnboarded(true) }
+    fun setDemo(v: Boolean) = viewModelScope.launch { store.setDemo(v) }
+    fun setDark(v: Boolean) = viewModelScope.launch { store.setDark(v) }
+    fun setDisplayName(v: String) = viewModelScope.launch { store.setDisplayName(v) }
+    fun setGlass(t: Int, b: Int, br: Int) = viewModelScope.launch { store.setGlass(t, b, br) }
+    fun putSetting(k: String, v: String): Job = viewModelScope.launch { store.putSetting(k, v) }
+    fun putSetting(k: String, v: Boolean): Job = putSetting(k, v.toString())
+    fun putSetting(k: String, v: Int): Job = putSetting(k, v.toString())
+
+    // ----- saved designs
+    fun saveFace(favourite: Boolean = true) = viewModelScope.launch { store.upsertFace(faceDraft.copy(favourite = favourite)); log("INFO", "Saved watch face '${faceDraft.name}' locally") }
+    fun saveBoot() = viewModelScope.launch { store.upsertBoot(bootDraft); log("INFO", "Saved boot animation '${bootDraft.name}' locally") }
+    fun savePreset(p: AppearancePreset) = viewModelScope.launch { store.upsertPreset(p) }
+    fun toggleFaceFav(f: WatchFaceDesign) = viewModelScope.launch { store.upsertFace(f.copy(favourite = !f.favourite)) }
+    fun toggleBootFav(b: BootDesign) = viewModelScope.launch { store.upsertBoot(b.copy(favourite = !b.favourite)) }
+    fun duplicateFace(f: WatchFaceDesign) = viewModelScope.launch { store.upsertFace(f.copy(id = newId(), name = f.name + " copy", favourite = false)) }
+    fun duplicateBoot(b: BootDesign) = viewModelScope.launch { store.upsertBoot(b.copy(id = newId(), name = b.name + " copy", favourite = false)) }
+    fun deleteFace(id: String) = viewModelScope.launch { store.deleteFace(id) }
+    fun deleteBoot(id: String) = viewModelScope.launch { store.deleteBoot(id) }
+    fun deletePreset(id: String) = viewModelScope.launch { store.deletePreset(id) }
+    fun clearLogs() = viewModelScope.launch { store.clearLogs() }
+
+    override fun onCleared() { ble.release(); super.onCleared() }
+
+    companion object {
+        fun newId(): String = UUID.randomUUID().toString().take(8)
+        fun defaultBoot() = BootDesign(newId(), "PRISM Sequential Reveal", "PRISM", "Wix Madefor Display", "Sequential Appearance", 22, 3, "C", 1.0f, "White Glass")
+    }
+}

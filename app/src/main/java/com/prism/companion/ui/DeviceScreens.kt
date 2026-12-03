@@ -1,0 +1,317 @@
+package com.prism.companion.ui
+
+import android.content.Intent
+import android.provider.Settings
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.prism.companion.AppViewModel
+import com.prism.companion.bluetooth.LinkState
+import com.prism.companion.bluetooth.Uuids
+import com.prism.companion.capabilities.CapabilityId
+import com.prism.companion.capabilities.SupportLevel
+import com.prism.companion.designsystem.*
+import com.prism.companion.navigation.Nav
+import com.prism.companion.navigation.Routes
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+private const val PREVIEW_NOTE = "Preview only: these settings are stored on this phone. Nothing is written to the watch because no verified settings protocol exists."
+
+// 11 ─────────────────────────────────────────────────── Watch settings
+@Composable
+fun WatchSettingsScreen(vm: AppViewModel, nav: Nav) {
+    val c = Prism.colors
+    val d by vm.data.collectAsStateWithLifecycle()
+    var confirm by remember { mutableStateOf(false) }
+    var brightness by remember { mutableFloatStateOf(vm.data.value.int("w_brightness", 75).toFloat()) }
+    LaunchedEffect(brightness) { kotlinx.coroutines.delay(300); vm.putSetting("w_brightness", brightness.toInt()) }
+    PrismScreen("Watch Settings", nav) {
+        UnavailableBanner(PREVIEW_NOTE)
+        SectionLabel("Display & wake")
+        GlassCard {
+            LabeledSlider("Display brightness", "${brightness.toInt()}%", brightness, 10f..100f) { brightness = it }
+            RowDivider()
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                PText("Screen timeout", PrismType.TitleMd)
+                DropdownField(d.setting("w_timeout", "15 sec"), listOf("10 sec", "15 sec", "30 sec", "60 sec"), { vm.putSetting("w_timeout", it) }, Modifier.width(140.dp))
+            }
+            RowDivider()
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                PText("Raise-to-wake", PrismType.TitleMd); PrismToggle(d.flag("w_raise", true), { vm.putSetting("w_raise", it) })
+            }
+        }
+        SectionLabel("Haptics & focus")
+        GlassCard {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                PText("Vibration intensity", PrismType.TitleMd)
+                DropdownField(d.setting("w_vib", "Balanced"), listOf("Gentle", "Balanced", "Strong"), { vm.putSetting("w_vib", it) }, Modifier.width(140.dp))
+            }
+            RowDivider()
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { PText("Sound alerts", PrismType.TitleMd); PText("Not supported on WA37V1", PrismType.LabelMd, c.onSurfaceVariant) }
+            RowDivider()
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                PText("Do not disturb", PrismType.TitleMd); PrismToggle(d.flag("w_dnd", false), { vm.putSetting("w_dnd", it) })
+            }
+        }
+        SectionLabel("Date, time & language")
+        GlassCard(padding = 0.dp) {
+            ListRow(null, "Date & time", "This phone's clock is used in previews; the watch clock is not changed")
+            RowDivider()
+            ListRow(null, "Language", "English")
+        }
+        GlassCard(padding = 0.dp) {
+            ListRow(PIcon.Battery, "Battery & device info", onClick = { nav.go(Routes.DEVICE_INFO) })
+            RowDivider()
+            ListRow(PIcon.Restart, "Forget watch on this phone", "Cannot reset or unpair the watch itself from this app", onClick = { confirm = true })
+        }
+    }
+    if (confirm) AlertDialog(
+        onDismissRequest = { confirm = false },
+        title = { Text("Forget this watch?", style = PrismType.TitleLg) },
+        text = { Text("This disconnects and removes the saved watch from this phone. The watch itself is not reset. To fully unpair, also remove it in Android Bluetooth settings.", style = PrismType.BodyMd) },
+        confirmButton = { TextButton({ vm.forgetWatch(); confirm = false }) { Text("Forget") } },
+        dismissButton = { TextButton({ confirm = false }) { Text("Cancel") } },
+    )
+}
+
+// 12 ─────────────────────────────────────────────────── Notifications centre
+@Composable
+fun NotificationsScreen(vm: AppViewModel, nav: Nav) {
+    val ctx = LocalContext.current
+    val c = Prism.colors
+    val d by vm.data.collectAsStateWithLifecycle()
+    fun row(key: String, icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, sub: String? = null, def: Boolean = true): @Composable () -> Unit = {
+        ListRow(icon, title, sub) { PrismToggle(d.flag(key, def), { vm.putSetting(key, it) }) }
+    }
+    PrismScreen("Notifications Centre", nav, trailing = { StatusPill("Not delivering", Tone.Warning) }) {
+        UnavailableBanner("Notification delivery to the watch is not available: there is no verified transport. These choices are saved locally for when support is verified. Nothing is read or sent today.")
+        SectionLabel("System channels")
+        GlassCard(padding = 0.dp) {
+            row("n_calls", PIcon.Call, "Incoming calls")(); RowDivider()
+            row("n_sms", PIcon.Sms, "SMS messages")()
+        }
+        SectionLabel("Supported apps")
+        GlassCard(padding = 0.dp) {
+            row("n_wa", PIcon.Chat, "WhatsApp")(); RowDivider()
+            row("n_gmail", PIcon.Mail, "Gmail")(); RowDivider()
+            row("n_cal", PIcon.Calendar, "Calendar")()
+        }
+        GlassCard {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                PText("Vibration pattern", PrismType.TitleMd)
+                DropdownField(d.setting("n_pattern", "Double Pulse"), listOf("Single", "Double Pulse", "Long"), { vm.putSetting("n_pattern", it) }, Modifier.width(150.dp))
+            }
+            RowDivider()
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { PText("Notification sync", PrismType.TitleMd); PText("Unavailable", PrismType.LabelMd, c.onSurfaceVariant) }
+        }
+        GlassCard {
+            PText("Notification access", PrismType.TitleMd)
+            PText("Mirroring phone notifications would require Android's notification-listener permission. This app does not request it or read your notifications. If a verified watch transport is added later, you will be asked first.", PrismType.BodyMd, c.onSurfaceVariant)
+            PrismButton("Open notification access settings", { ctx.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }, kind = ButtonKind.Secondary)
+        }
+    }
+}
+
+// 13 ─────────────────────────────────────────────────── Health dashboard
+@Composable
+fun HealthScreen(vm: AppViewModel, nav: Nav) {
+    val c = Prism.colors
+    val s by vm.bleState.collectAsStateWithLifecycle()
+    val d by vm.data.collectAsStateWithLifecycle()
+    val hr = vm.heartRate(s, d); val steps = vm.steps(d); val kcal = vm.calories(d)
+    PrismScreen("Health Dashboard", nav, trailing = { PText("Sports", PrismType.LabelLg, modifier = Modifier.clickable { nav.go(Routes.SPORTS) }.padding(Space.Sm)) }) {
+        if (d.demoMode) UnavailableBanner("Demo mode: every value on this screen is sample data, not from a watch.")
+        GlassCard {
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.Sm), verticalAlignment = Alignment.CenterVertically) { PIconView(PIcon.Heart, c.onSurface); PText("Heart rate", PrismType.TitleMd) }
+            PText(if (hr.value != null) "${hr.value}" else "—", PrismType.DisplayLg)
+            PText(when {
+                hr.value != null && hr.isDemo -> "bpm · demo"
+                hr.value != null -> "bpm · live from watch, ${formatTime(s.heartRateAt)}"
+                s.isConnected && s.services.contains(Uuids.HEART_RATE_SERVICE) -> "Heart-rate service present; no reading received yet"
+                s.isConnected -> "Not supported by this device"
+                else -> "No reading · connect a watch"
+            }, PrismType.BodyMd, c.onSurfaceVariant)
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.Md)) {
+            TelemetryTile(PIcon.Walk, "Daily steps", steps.text("", "Not supported by this device"), Modifier.weight(1f), steps.isDemo)
+            TelemetryTile(PIcon.Fire, "Active calories", kcal.text("kcal", "Not supported by this device"), Modifier.weight(1f), kcal.isDemo)
+        }
+        GlassCard {
+            PText("Weekly step trend", PrismType.TitleMd)
+            if (d.demoMode) {
+                val data = com.prism.companion.core.DemoData.WEEK_STEPS; val mx = data.max().toFloat()
+                Row(Modifier.fillMaxWidth().height(110.dp), horizontalArrangement = Arrangement.spacedBy(Space.Sm), verticalAlignment = Alignment.Bottom) {
+                    data.forEachIndexed { i, v ->
+                        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Box(Modifier.fillMaxWidth().height((80 * v / mx).dp).background(if (i == 2) c.primary else c.surfaceHighest, PrismShapes.Sm))
+                            PText("MTWTFSS"[i].toString(), PrismType.LabelSm, c.onSurfaceVariant)
+                        }
+                    }
+                }
+            } else PText("No step history. The WA37V1 does not expose a documented step characteristic, so this chart stays empty rather than showing zeros.", PrismType.BodyMd, c.onSurfaceVariant)
+        }
+        UnavailableBanner("SpO2 and sleep are shown only if exposed and verified by the watch. Missing data is never displayed as zero.")
+    }
+}
+
+// 14 ─────────────────────────────────────────────────── Sports & activity
+@Composable
+fun SportsScreen(vm: AppViewModel, nav: Nav) {
+    val c = Prism.colors
+    val d by vm.data.collectAsStateWithLifecycle()
+    PrismScreen("Sports & Activity", nav, subtitle = "WA37V1 modes") {
+        SectionLabel("Device modes")
+        GlassCard(padding = 0.dp) {
+            listOf(PIcon.Walk to "Walking", PIcon.Run to "Running", PIcon.Bike to "Cycling", PIcon.Hike to "Hiking").forEachIndexed { i, (ic, n) ->
+                if (i > 0) RowDivider()
+                ListRow(ic, n, "Mode support not verified") { StatusPill("Unverified") }
+            }
+        }
+        SectionLabel("Recent activities")
+        if (d.demoMode) {
+            GlassCard(padding = 0.dp) {
+                ListRow(PIcon.Walk, "Morning outdoor walk · demo", "07:15 · 34 min · 148 kcal · 112 bpm avg"); RowDivider()
+                ListRow(PIcon.Run, "Evening run · demo", "28 min · 245 kcal"); RowDivider()
+                ListRow(PIcon.Bike, "Outdoor cycling · demo", "45 min · 380 kcal · 134 bpm avg")
+            }
+        } else GlassCard { PText("No activities to show. Workout history can't be read from this watch yet, so nothing is invented here.", PrismType.BodyMd, c.onSurfaceVariant) }
+    }
+}
+
+// 15 ─────────────────────────────────────────────────── Sync centre
+@Composable
+fun SyncScreen(vm: AppViewModel, nav: Nav) {
+    val c = Prism.colors
+    val s by vm.bleState.collectAsStateWithLifecycle()
+    PrismScreen("Sync Centre", nav, trailing = { PText("Diagnostics", PrismType.LabelLg, modifier = Modifier.clickable { nav.go(Routes.DIAGNOSTICS) }.padding(Space.Sm)) }) {
+        GlassCard {
+            PText("BLE data link", PrismType.TitleMd)
+            PText(s.name ?: "No device", PrismType.MonoMd, c.onSurfaceVariant)
+            StatusPill(when (s.link) {
+                LinkState.CONNECTED -> "Connected"; LinkState.CONNECTING, LinkState.DISCOVERING -> "Connecting"
+                LinkState.RECONNECTING -> "Reconnecting (${s.reconnectAttempt})"; LinkState.FAILED -> "Failed"; else -> "Not connected"
+            }, if (s.isConnected) Tone.Success else if (s.link == LinkState.FAILED) Tone.Error else Tone.Neutral)
+            s.error?.let { PText(it, PrismType.BodyMd, c.onSurfaceVariant) }
+        }
+        PrismButton("Synchronize Now", { vm.syncNow() }, icon = PIcon.Sync, enabled = s.isConnected)
+        if (!s.isConnected) PrismButton("Reconnect", { s.address?.let { a -> vm.connect(com.prism.companion.bluetooth.ScanDevice(a, s.name, 0, emptySet())) } ?: nav.go(Routes.FIND_WATCH) }, kind = ButtonKind.Secondary)
+        SectionLabel("Last data received")
+        GlassCard(padding = 0.dp) {
+            ListRow(PIcon.Battery, "Battery level", s.battery?.let { "$it% · ${formatTime(s.batteryReadAt)}" } ?: "No value received") { StatusPill(if (s.battery != null) "Verified" else "None", if (s.battery != null) Tone.Success else Tone.Neutral) }
+            RowDivider()
+            ListRow(PIcon.Heart, "Heart rate", s.heartRate?.let { "$it bpm · ${formatTime(s.heartRateAt)}" } ?: "No value received") { StatusPill(if (s.heartRate != null) "Verified" else "None", if (s.heartRate != null) Tone.Success else Tone.Neutral) }
+            RowDivider()
+            ListRow(PIcon.Device, "Device information", if (s.infoReadAt != null) formatTime(s.infoReadAt) else "No value received") { StatusPill(if (s.infoReadAt != null) "Verified" else "None", if (s.infoReadAt != null) Tone.Success else Tone.Neutral) }
+        }
+        PText("Synchronise re-reads battery and device information over standard GATT. Health history, watch-face metadata and settings can't be synchronised: no verified protocol.", PrismType.LabelSm, c.onSurfaceVariant)
+    }
+}
+
+// 16 ─────────────────────────────────────────────────── Device information
+@Composable
+fun DeviceInfoScreen(vm: AppViewModel, nav: Nav) {
+    val c = Prism.colors
+    val s by vm.bleState.collectAsStateWithLifecycle()
+    val d by vm.data.collectAsStateWithLifecycle()
+    val nr = "Not reported"
+    PrismScreen("Device Information", nav, route = Routes.DEVICE_INFO, showBack = false, subtitle = s.name ?: if (d.demoMode) "Demo device" else "No watch connected") {
+        if (d.demoMode) UnavailableBanner("Demo mode: the device is simulated and no fields are read from hardware.")
+        GlassCard {
+            InfoRow("Watch model", s.info.model ?: nr)
+            RowDivider(); InfoRow("Manufacturer", s.info.manufacturer ?: nr)
+            RowDivider(); InfoRow("Firmware version", s.info.firmware ?: nr, mono = true)
+            RowDivider(); InfoRow("Hardware revision", s.info.hardware ?: nr, mono = true)
+            RowDivider(); InfoRow("Software revision", s.info.software ?: nr, mono = true)
+            RowDivider(); InfoRow("Bluetooth status", when { s.isConnected -> "Connected (BLE)"; !s.adapterEnabled -> "Bluetooth off"; else -> "Not connected" })
+            RowDivider(); InfoRow("Battery", vm.battery(s, d).text("%", nr))
+            RowDivider(); InfoRow("Address", s.address ?: "—", mono = true)
+            RowDivider(); InfoRow("Detected as", s.profile.label)
+        }
+        if (!s.isConnected && !d.demoMode) PrismButton("Find your watch", { nav.go(Routes.FIND_WATCH) }, icon = PIcon.Watch)
+        if (s.isConnected) PrismButton("Disconnect", { vm.disconnect() }, kind = ButtonKind.Secondary)
+        GlassCard(padding = 0.dp) {
+            ListRow(PIcon.Tune, "Watch settings", onClick = { nav.go(Routes.WATCH_SETTINGS) }); RowDivider()
+            ListRow(PIcon.Sync, "Synchronization centre", onClick = { nav.go(Routes.SYNC) }); RowDivider()
+            ListRow(PIcon.Update, "Firmware & updates", onClick = { nav.go(Routes.FIRMWARE) }); RowDivider()
+            ListRow(PIcon.Diagnostics, "Diagnostics", onClick = { nav.go(Routes.DIAGNOSTICS) })
+        }
+    }
+}
+
+// 17 ─────────────────────────────────────────────────── Firmware & updates
+@Composable
+fun FirmwareScreen(vm: AppViewModel, nav: Nav) {
+    val c = Prism.colors
+    val s by vm.bleState.collectAsStateWithLifecycle()
+    val caps by vm.capabilities.collectAsStateWithLifecycle()
+    val cap = caps.first { it.id == CapabilityId.FIRMWARE_UPDATE }
+    PrismScreen("Firmware & Updates", nav) {
+        GlassCard {
+            PText("Current build", PrismType.TitleMd)
+            PText(s.info.firmware ?: "Unknown", PrismType.HeadlineMd)
+            PText(if (s.info.firmware != null) "Reported by the watch (Device Information service). Not cryptographically verified by this app." else "The watch has not reported a firmware revision.", PrismType.BodyMd, c.onSurfaceVariant)
+        }
+        UnavailableBanner("Firmware updates are unavailable. ${cap.note} This app never flashes firmware.")
+        PrismButton("Check for verified updates", { }, enabled = cap.usable)
+        SectionLabel("Requirements before any future update support")
+        GlassCard {
+            PText("An update path would need a documented, signed image format, a verified device handshake, checksum validation and a safe recovery procedure. None of these exist for the WA37V1 in this project.", PrismType.BodyMd, c.onSurfaceVariant)
+        }
+        SectionLabel("Installed history")
+        GlassCard { PText("Not available: the watch doesn't report previous builds.", PrismType.BodyMd, c.onSurfaceVariant) }
+    }
+}
+
+// 18 ─────────────────────────────────────────────────── Diagnostics
+@Composable
+fun DiagnosticsScreen(vm: AppViewModel, nav: Nav) {
+    val ctx = LocalContext.current
+    val c = Prism.colors
+    val s by vm.bleState.collectAsStateWithLifecycle()
+    val d by vm.data.collectAsStateWithLifecycle()
+    val caps by vm.capabilities.collectAsStateWithLifecycle()
+    val fmt = remember { SimpleDateFormat("HH:mm:ss", Locale.getDefault()) }
+    fun report(): String = buildString {
+        appendLine("PRISM Companion diagnostic report")
+        appendLine("Link: ${s.link}  Device: ${s.name ?: "-"}  Profile: ${s.profile.label}")
+        appendLine("Services:"); s.services.forEach { appendLine("  ${Uuids.describe(it)}") }
+        appendLine("Capabilities:"); caps.forEach { appendLine("  ${it.title}: ${it.level.label}") }
+        appendLine("Log:"); d.logs.takeLast(60).forEach { appendLine("  [${fmt.format(Date(it.time))}] ${it.level} ${it.message}") }
+    }
+    PrismScreen("Diagnostics", nav) {
+        SectionLabel("Discovered GATT services")
+        GlassCard(padding = 0.dp) {
+            if (s.services.isEmpty()) ListRow(null, "No services discovered", "Connect to a watch to list its services.")
+            s.services.forEachIndexed { i, u -> if (i > 0) RowDivider(); ListRow(null, Uuids.describe(u)) { StatusPill("Present", Tone.Success) } }
+        }
+        SectionLabel("Capabilities")
+        GlassCard(padding = 0.dp) {
+            caps.forEachIndexed { i, cap ->
+                if (i > 0) RowDivider()
+                ListRow(null, cap.title, cap.note) { StatusPill(cap.level.label.let { if (cap.level == SupportLevel.UNSUPPORTED) "Unsupported" else it }, when (cap.level) { SupportLevel.VERIFIED -> Tone.Success; SupportLevel.AVAILABLE -> Tone.Neutral; SupportLevel.UNKNOWN -> Tone.Warning; SupportLevel.UNSUPPORTED -> Tone.Error }) }
+            }
+        }
+        SectionLabel("Event log")
+        GlassCard {
+            if (d.logs.isEmpty()) PText("No events recorded.", PrismType.BodyMd, c.onSurfaceVariant)
+            d.logs.takeLast(40).reversed().forEach { PText("[${fmt.format(Date(it.time))}] ${it.level} ${it.message}", PrismType.MonoSm, c.onSurfaceVariant) }
+        }
+        PrismButton("Prepare diagnostic report", {
+            val i = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, report()).putExtra(Intent.EXTRA_SUBJECT, "PRISM Companion diagnostics")
+            ctx.startActivity(Intent.createChooser(i, "Share diagnostic report").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }, icon = PIcon.Share)
+        PrismButton("Clear event log", { vm.clearLogs() }, kind = ButtonKind.Secondary)
+        PText("Reports contain device identifiers and event text only. They are shared only if you choose an app.", PrismType.LabelSm, c.onSurfaceVariant)
+    }
+}

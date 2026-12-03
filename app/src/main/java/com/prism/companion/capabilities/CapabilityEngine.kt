@@ -1,0 +1,79 @@
+package com.prism.companion.capabilities
+
+import com.prism.companion.bluetooth.Uuids
+import java.util.UUID
+
+enum class CapabilityId {
+    BATTERY, HEART_RATE, DEVICE_INFO, NORDIC_UART, STEPS, SLEEP, SPO2,
+    NOTIFICATION_MIRROR, WATCH_FACE_TRANSFER, BOOT_ANIMATION_TRANSFER, FIRMWARE_UPDATE, PRISM_OS_HANDSHAKE
+}
+
+enum class SupportLevel(val label: String) {
+    VERIFIED("Verified"),          // real data has been received
+    AVAILABLE("Available"),        // standard service present, no data yet
+    UNKNOWN("Unknown"),            // no documented characteristic
+    UNSUPPORTED("Not supported by this device")
+}
+
+data class Capability(val id: CapabilityId, val title: String, val level: SupportLevel, val note: String) {
+    val usable: Boolean get() = level == SupportLevel.VERIFIED || level == SupportLevel.AVAILABLE
+}
+
+/** What has actually been observed from the connected device. */
+data class Observed(
+    val connected: Boolean = false,
+    val servicesDiscovered: Boolean = false,
+    val services: Set<UUID> = emptySet(),
+    val batteryRead: Boolean = false,
+    val heartRateSeen: Boolean = false,
+    val deviceInfoRead: Boolean = false,
+)
+
+enum class DeviceProfile(val label: String) {
+    NONE("No device"),
+    KAHA_WA37V1_CANDIDATE("KaHa WA37V1 candidate"),
+    GENERIC_BLE("Generic BLE device")
+}
+
+object CapabilityEngine {
+    private const val NO_PROTOCOL = "No verified protocol; nothing is sent to the watch."
+
+    /** Identification uses discovered services and manufacturer info, never the name alone. */
+    fun identify(name: String?, services: Set<UUID>, manufacturer: String?): DeviceProfile {
+        if (services.isEmpty()) return DeviceProfile.NONE
+        val nus = Uuids.NORDIC_UART_SERVICE in services
+        val kaha = manufacturer?.contains("kaha", ignoreCase = true) == true
+        return if (nus && (kaha || name?.startsWith("PRISM_") == true)) DeviceProfile.KAHA_WA37V1_CANDIDATE
+        else DeviceProfile.GENERIC_BLE
+    }
+
+    fun evaluate(o: Observed): List<Capability> {
+        fun std(id: CapabilityId, title: String, svc: UUID, got: Boolean): Capability = when {
+            got -> Capability(id, title, SupportLevel.VERIFIED, "Data received from device.")
+            o.servicesDiscovered && svc in o.services -> Capability(id, title, SupportLevel.AVAILABLE, "Service present; waiting for data.")
+            o.servicesDiscovered -> Capability(id, title, SupportLevel.UNSUPPORTED, "Service not exposed by this device.")
+            else -> Capability(id, title, SupportLevel.UNKNOWN, "Connect to a device to detect.")
+        }
+        val unknownData = if (o.servicesDiscovered) SupportLevel.UNKNOWN else SupportLevel.UNKNOWN
+        return listOf(
+            std(CapabilityId.BATTERY, "Battery level", Uuids.BATTERY_SERVICE, o.batteryRead),
+            std(CapabilityId.HEART_RATE, "Heart rate", Uuids.HEART_RATE_SERVICE, o.heartRateSeen),
+            std(CapabilityId.DEVICE_INFO, "Device information", Uuids.DEVICE_INFO_SERVICE, o.deviceInfoRead),
+            Capability(
+                CapabilityId.NORDIC_UART, "Nordic UART link",
+                if (o.servicesDiscovered && Uuids.NORDIC_UART_SERVICE in o.services) SupportLevel.AVAILABLE else if (o.servicesDiscovered) SupportLevel.UNSUPPORTED else SupportLevel.UNKNOWN,
+                "Service presence only. Command set is undocumented; no writes are sent."
+            ),
+            Capability(CapabilityId.STEPS, "Steps", unknownData, "No documented characteristic."),
+            Capability(CapabilityId.SLEEP, "Sleep", unknownData, "No documented characteristic."),
+            Capability(CapabilityId.SPO2, "SpO2", unknownData, "Shown only if exposed and verified."),
+            Capability(CapabilityId.NOTIFICATION_MIRROR, "Notification delivery to watch", SupportLevel.UNSUPPORTED, NO_PROTOCOL),
+            Capability(CapabilityId.WATCH_FACE_TRANSFER, "Watch-face transfer", SupportLevel.UNSUPPORTED, NO_PROTOCOL),
+            Capability(CapabilityId.BOOT_ANIMATION_TRANSFER, "Boot-animation transfer", SupportLevel.UNSUPPORTED, NO_PROTOCOL),
+            Capability(CapabilityId.FIRMWARE_UPDATE, "Firmware update", SupportLevel.UNSUPPORTED, "No verified update mechanism."),
+            Capability(CapabilityId.PRISM_OS_HANDSHAKE, "PRISM OS handshake", SupportLevel.UNSUPPORTED, "A Bluetooth name is not proof of PRISM OS."),
+        )
+    }
+
+    fun has(list: List<Capability>, id: CapabilityId): Boolean = list.firstOrNull { it.id == id }?.usable == true
+}

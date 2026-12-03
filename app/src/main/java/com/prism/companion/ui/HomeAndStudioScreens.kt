@@ -141,6 +141,18 @@ fun FaceStudioScreen(vm: AppViewModel, nav: Nav) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 PText("Show date & telemetry", PrismType.TitleMd); PrismToggle(f.showTelemetry, { vm.faceDraft = f.copy(showTelemetry = it) })
             }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                PText("Show seconds", PrismType.TitleMd); PrismToggle(f.showSeconds, { vm.faceDraft = f.copy(showSeconds = it) })
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                PText("24-hour clock", PrismType.TitleMd); PrismToggle(f.use24Hour, { vm.faceDraft = f.copy(use24Hour = it) })
+            }
+            PText("Accent colour", PrismType.BodyMd, c.onSurfaceVariant)
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.Md)) {
+                listOf(Color(0xFF171717), Color(0xFF4B72C2), Color(0xFF2E8067), Color(0xFF9A6AAB), Color(0xFFB06A43)).forEachIndexed { i, col ->
+                    Box(Modifier.size(30.dp).clip(CircleShape).background(col).border(if (f.accent == i) 3.dp else 1.dp, if (f.accent == i) c.primary else c.outlineVariant, CircleShape).clickable { vm.faceDraft = f.copy(accent = i) })
+                }
+            }
             PrismTextField(f.name, { vm.faceDraft = f.copy(name = it.take(32)) }, "Design name")
         }
         if (!canApply) UnavailableBanner("Applying a face to the watch is unavailable: no verified watch-face transfer exists for this device. Designs are saved on this phone only.")

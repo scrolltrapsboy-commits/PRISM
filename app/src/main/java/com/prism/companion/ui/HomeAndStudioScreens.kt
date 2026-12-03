@@ -110,7 +110,15 @@ fun FaceStudioScreen(vm: AppViewModel, nav: Nav) {
     val canApply = caps.firstOrNull { it.id == CapabilityId.WATCH_FACE_TRANSFER }?.usable == true
     PrismScreen("Watch Face Studio", nav, route = Routes.FACE_STUDIO, showBack = false, trailing = { RoundIconButton(PIcon.Bookmark, "Library", { nav.go(Routes.SAVED) }) }) {
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            WatchBezel(size = 240.dp) {
+            // 410 × 502 display ratio (0.817), framed separately from the square app watch mock.
+            Box(
+                Modifier.width(196.dp).height(240.dp)
+                    .clip(PrismShapes.Xl)
+                    .background(Color(0xFF111214))
+                    .padding(7.dp)
+                    .clip(PrismShapes.Lg)
+                    .background(Color.White)
+            ) {
                 WatchFacePreview(f, now, vm.heartRate(s, d).text("bpm", "— bpm"), vm.battery(s, d).text("%", "—"), 240.dp)
             }
         }

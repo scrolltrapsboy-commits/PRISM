@@ -1,61 +1,62 @@
-# PRISM Companion (native Android)
+# PRISM Companion
 
-Native Kotlin / Jetpack Compose companion app for the boAt Ultima Prism (KaHa WA37V1, BLE name `PRISM_8E23`),
-implementing the supplied **PRISM OS – White Liquid Glass** design system. No WebView; every screen is Compose.
+Native Kotlin + Jetpack Compose companion for the boAt Ultima Prism / KaHa WA37V1 family. The UI follows the supplied **PRISM OS – White Liquid Glass** design system. No WebView is used.
 
-> **Build status: source complete, NOT yet compiled.** The authoring environment had no Android SDK, Gradle distribution or network,
-> so no APK exists yet. GitHub Actions is configured to compile, test and produce it. See `docs/VERIFICATION_REPORT.md`.
+## Current implementation
 
-## Get the APK from GitHub (browser only)
-1. Create a GitHub repository and upload / push this whole folder (keep the `.github` folder).
-2. Open the **Actions** tab and select **Android APK Build**.
-3. If it has not started, click **Run workflow** (it also runs on every push to `main` and on pull requests).
-4. Wait for a green run.
-5. Open the run and download the artifact **PRISM-Companion-Debug-APK**.
-6. Unzip it and install `app-debug.apk` on your Android phone (allow "install unknown apps").
+- **20 native companion screens** plus a six-page PRISM OS watch-side design prototype. The prototype is a phone preview, not firmware installed on the watch.
+- **Watch Face Studio:** 20 original presets, Digital / Analog / Minimal layouts, 10 background palettes, accent colours, 12/24-hour clock, seconds, date/telemetry, local save/favourite/duplicate/delete.
+- **Photo face creation:** import the official KaHa `ca3_diy_01.bin` CA3 template once, select a photo, build the CA3 368×448 face locally, then upload face ID 996 through the documented `02 8E` transfer with serialized BLE writes and 2 KB acknowledgements. The proprietary template is not bundled; it must be imported by the user from the boAt Crest APK.
+- **Boot Animation Studio:** 8 local animation styles, text/font/size/spacing/alignment/speed/theme controls, preview and local presets. Applying boot animations to the watch is intentionally disabled.
+- **Appearance Studio:** White Liquid Glass / Obsidian theme, app-wide transparency and saved presets.
+- **Bluetooth:** generic BLE scanning, battery, standard Heart Rate Service and Device Information Service; WA37V1-specific commands unlock only after the Nordic UART handshake is acknowledged.
+- **Verified WA37V1 controls:** time sync, 24-hour clock, vibration, live heart-rate stream, live steps stream, test notification and user-authorized notification forwarding.
+- **Health:** live readings with provenance and locally stored one-minute heart-rate samples (up to 24 hours). Demo values are clearly labelled and never mixed with device data.
+- **Notifications:** Android notification-listener access is opt-in. Per-app switches control calls, SMS, WhatsApp, Gmail and Calendar forwarding. Notification text is sent over the active Bluetooth connection; it is not uploaded to a server.
+- **PRISM-only screens:** Boot Studio, watch settings, firmware page and watch-side prototype are hidden until a WA37V1 profile and command handshake are verified. Generic BLE watches retain generic functions.
 
-The wrapper JAR (`gradle/wrapper/gradle-wrapper.jar`) could not be downloaded when this project was prepared. The workflow detects its absence
-and regenerates the official wrapper with Gradle 8.9 before building. If you build locally, run `gradle wrapper --gradle-version 8.9` once.
-If the first run fails, download the **PRISM-Companion-Build-Logs** artifact and share it; compile errors can only be found by a real build.
+## Build the APK
+
+Open [GitHub Actions](https://github.com/scrolltrapsboy-commits/PRISM/actions) → **Android APK Build** → latest green run → download **PRISM-Companion-Debug-APK** → extract `app-debug.apk`.
+
+JDK 17 and Android SDK 35 are used by CI. The workflow regenerates the missing Gradle wrapper JAR with Gradle 8.9 when needed.
 
 ## Local build
-JDK 17 + Android SDK 35: `./gradlew testDebugUnitTest assembleDebug` → `app/build/outputs/apk/debug/app-debug.apk`.
 
-## Architecture (`app/src/main/java/com/prism/companion`)
+```sh
+./gradlew assembleDebug
+./gradlew testDebugUnitTest
+```
+
+APK output: `app/build/outputs/apk/debug/app-debug.apk`.
+
+## Architecture
+
 | Package | Role |
 |---|---|
-| `designsystem` | Tokens (colours, type, spacing, shapes, motion), glass modifier, reusable components, icon map |
-| `navigation` | Route table, `Nav` helper, animated NavHost (21 destinations) |
-| `bluetooth` | `BleManager` (scan, GATT, notifications, timeouts, bounded exponential reconnect), `GattQueue`, parsers, UUIDs |
-| `capabilities` | `CapabilityEngine`: capabilities derived only from discovered services and received data |
-| `storage` | DataStore persistence: devices, preferences, faces, boot animations, appearance presets, event log |
-| `prismos` | Local watch-face and boot-animation previews (8 animation styles) |
-| `ui` | The 20 Companion screens + watch-UI prototype |
-| `core` | `Reading` (value + provenance: DEVICE / DEMO / NONE) |
+| `designsystem` | White Liquid Glass tokens, typography, motion, components |
+| `navigation` | 21 routes and adaptive PRISM-only dock entry |
+| `bluetooth` | BLE scan/GATT, queue, reconnect, standard GATT, Nordic UART, safe WA37V1 commands and CA3 transfer |
+| `capabilities` | Feature visibility derived from observed services and handshake |
+| `notifications` | User-authorized Android notification listener |
+| `storage` | DataStore preferences, designs, event logs and heart-rate history |
+| `prismos` | Watch-face/boot previews and CA3 image-to-face builder |
+| `ui` | Companion screens and guarded watch UI prototype |
+| `core` | Telemetry value provenance: DEVICE / DEMO / NONE |
 
-## Screens
-All 20: Splash, Welcome, Bluetooth Permissions, Find Your Watch, Successful Connection, Home, Watch Face Studio, Boot Animation Studio,
-Full-Screen Animation Preview, Appearance Studio, Watch Settings, Notifications Centre, Health, Sports & Activity, Sync Centre,
-Device Information, Firmware & Updates, Diagnostics, Saved Customizations, Profile & Settings.
-The six watch-side references are combined in **PRISM OS Watch UI** (Home → "Open PRISM OS Watch UI"): a labelled prototype, not firmware.
-Originals are preserved in `design-reference/`; per-screen mapping is in `docs/IMPLEMENTATION_CHECKLIST.md`.
+## Hardware protocol and safety
 
-## Design system
-Tokens in `designsystem/Tokens.kt` are transcribed from the supplied Markdown (light + dark palettes, type scale, spacing, 24/16/pill radii,
-120/280/180 ms motion). Glass = translucent fill + hairline border + inner highlight + soft shadow. Real backdrop blur is not available in
-Compose for arbitrary content, so blur is used only on decorative layers (Android 12+; ignored on older versions). Glass transparency is user-tunable.
-**Fonts:** Wix Madefor Display, Instrument Sans and Spline Sans Mono are not bundled (no network when built). `Fonts` in `Tokens.kt` falls back to
-system sans/mono with identical sizes and weights. To add them: download the OFL files, put them in `res/font/`, and change three lines in `Fonts`.
+The WA37V1 Nordic UART implementation follows the public reverse-engineering notes in [udaysinh-git/boat-watch](https://github.com/udaysinh-git/boat-watch). It implements only documented non-destructive commands and validates CA3 files before transfer.
 
-## Bluetooth
-Real Android BLE: runtime permissions (API 31+ scan/connect; location ≤ API 30), adapter checks, scan with timeout, GATT connect with 15 s timeout,
-service discovery, serialized operation queue, Battery (0x180F/0x2A19), Heart Rate notifications (0x180D/0x2A37), Device Information (0x180A),
-reconnect with 1→30 s backoff capped at 6 attempts, scan stopped when the app is backgrounded.
-Connection is held only while the app process is alive (no foreground service).
+**Never sent:** factory reset, power-off, BLE-disable, MAC/serial rewrite, factory-test, AGPS, firmware-push, or Realtek DFU commands. The app never writes to Realtek OTA services.
 
-## Hardware honesty
-* Nothing is ever written to the Nordic UART characteristics; the service is only detected. No commands, UUIDs or protocols are invented.
-* Steps, calories, sleep, SpO2 have no documented characteristic: they show "Not supported by this device" (never 0). Sample values appear only in labelled **Demo mode**.
-* Notification delivery, watch-face transfer, boot-animation transfer and firmware update are **unavailable** (disabled with explanation). Designs are saved on the phone only.
-* A Bluetooth name is not treated as proof of PRISM OS; devices are only "KaHa WA37V1 candidate" from services + manufacturer string.
-* Not verified on a physical watch. Unit tests cover parsers, backoff, GATT queue and capability logic.
+**Not implemented / not verified:**
+- PRISM OS firmware or a flashable watch OS image. The six watch-side designs are a phone prototype only.
+- Firmware updates, boot-animation flashing, Wi-Fi/OS configuration or recovery. The exact flash layout, signed image and safe recovery path are not established.
+- SpO2, sleep and historical step sync. No verified WA37V1 data stream for these is implemented; missing data is never fabricated.
+- Background BLE persistence after Android kills the app process. The current GATT session lives while the app process is alive.
+- Physical-watch validation of photo-face transfer and notification delivery. The BLE protocol is reverse-engineered, not an official boAt SDK.
+
+## References and verification
+
+The original 26 HTML design references and design-system Markdown remain under `design-reference/`. Screen mapping is in `docs/IMPLEMENTATION_CHECKLIST.md`; live CI results and remaining hardware checks are in `docs/VERIFICATION_REPORT.md`.

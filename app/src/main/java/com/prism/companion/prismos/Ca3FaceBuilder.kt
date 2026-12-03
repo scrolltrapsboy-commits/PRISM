@@ -38,7 +38,7 @@ object Ca3FaceBuilder {
         }
     }
 
-    fun build(template: ByteArray, imageBytes: ByteArray, accentIndex: Int = 0, brightness: Float = 1f, contrast: Float = 1f, saturation: Float = 1f): ByteArray {
+    fun build(template: ByteArray, imageBytes: ByteArray, accentIndex: Int = 0, brightness: Float = 1f, contrast: Float = 1f, saturation: Float = 1f, zoom: Float = 1f, offsetX: Float = 0f, offsetY: Float = 0f): ByteArray {
         validateTemplate(template)
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(imageBytes, 0, imageBytes.size, bounds)
@@ -49,8 +49,8 @@ object Ca3FaceBuilder {
             ?: throw IllegalArgumentException("The selected image could not be decoded")
         val output = template.copyOf()
         try {
-            paintEntry(output, 1, source, brightness, contrast, saturation)
-            paintEntry(output, 0, source, brightness, contrast, saturation)
+            paintEntry(output, 1, source, brightness, contrast, saturation, zoom, offsetX, offsetY)
+            paintEntry(output, 0, source, brightness, contrast, saturation, zoom, offsetX, offsetY)
             tintDigits(output, accentIndex)
         } finally {
             source.recycle()
@@ -76,7 +76,7 @@ object Ca3FaceBuilder {
     }
 
     /** Creates a CA3-installable liquid-glass artwork from an in-app preset. */
-    fun buildPreset(template: ByteArray, designName: String, accentIndex: Int = 0): ByteArray {
+    fun buildPreset(template: ByteArray, designName: String, accentIndex: Int = 0, paletteIndex: Int = 0, glassOpacity: Float = 0.45f): ByteArray {
         validateTemplate(template)
         val bitmap = Bitmap.createBitmap(368, 448, Bitmap.Config.ARGB_8888)
         try {
@@ -91,7 +91,7 @@ object Ca3FaceBuilder {
                 intArrayOf(0xFF1B1010.toInt(), 0xFF70412E.toInt(), 0xFFE1A878.toInt()),
                 intArrayOf(0xFF080E19.toInt(), 0xFF283C6A.toInt(), 0xFF8AA5E8.toInt()),
             )
-            val palette = palettes[designName.hashCode().ushr(1) % palettes.size]
+            val palette = palettes[paletteIndex.coerceIn(0, palettes.lastIndex)]
             val base = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 shader = LinearGradient(0f, 0f, 368f, 448f, palette, null, Shader.TileMode.CLAMP)
             }
@@ -106,7 +106,7 @@ object Ca3FaceBuilder {
             }
             canvas.drawCircle(orbX, orbY, 185f, orb)
             val glass = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = 0x25FFFFFF
+                color = (((glassOpacity.coerceIn(0.05f, 0.85f) * 255f).roundToInt() shl 24) or 0x00FFFFFF)
                 style = Paint.Style.FILL
             }
             val left = 22f + (seed % 28L).toFloat()
@@ -139,10 +139,10 @@ object Ca3FaceBuilder {
         }
     }
 
-    private fun paintEntry(template: ByteArray, index: Int, source: Bitmap, brightness: Float, contrast: Float, saturation: Float) {
+    private fun paintEntry(template: ByteArray, index: Int, source: Bitmap, brightness: Float, contrast: Float, saturation: Float, zoom: Float, offsetX: Float, offsetY: Float) {
         val e = entry(template, index)
         require(!e.alpha) { "CA3 background slot unexpectedly has alpha" }
-        val fitted = centerCrop(source, e.width, e.height)
+        val fitted = centerCrop(source, e.width, e.height, zoom, offsetX, offsetY)
         val canvasBitmap = Bitmap.createBitmap(e.width, e.height, Bitmap.Config.ARGB_8888)
         try {
             val canvas = Canvas(canvasBitmap)
@@ -175,13 +175,15 @@ object Ca3FaceBuilder {
         }
     }
 
-    private fun centerCrop(source: Bitmap, width: Int, height: Int): Bitmap {
-        val scale = max(width.toFloat() / source.width, height.toFloat() / source.height)
+    private fun centerCrop(source: Bitmap, width: Int, height: Int, zoom: Float, offsetX: Float, offsetY: Float): Bitmap {
+        val scale = max(width.toFloat() / source.width, height.toFloat() / source.height) * zoom.coerceIn(1f, 2.5f)
         val scaledWidth = (source.width * scale).roundToInt().coerceAtLeast(width)
         val scaledHeight = (source.height * scale).roundToInt().coerceAtLeast(height)
         val scaled = Bitmap.createScaledBitmap(source, scaledWidth, scaledHeight, true)
-        val left = (scaledWidth - width) / 2
-        val top = (scaledHeight - height) / 2
+        val maxLeft = (scaledWidth - width).coerceAtLeast(0)
+        val maxTop = (scaledHeight - height).coerceAtLeast(0)
+        val left = ((maxLeft / 2f) * (1f + offsetX.coerceIn(-1f, 1f))).roundToInt().coerceIn(0, maxLeft)
+        val top = ((maxTop / 2f) * (1f + offsetY.coerceIn(-1f, 1f))).roundToInt().coerceIn(0, maxTop)
         val cropped = Bitmap.createBitmap(scaled, left, top, width, height)
         if (scaled !== source && scaled !== cropped) scaled.recycle()
         return cropped

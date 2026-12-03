@@ -19,6 +19,7 @@ import com.prism.companion.core.Reading
 import com.prism.companion.core.Source
 import com.prism.companion.prismos.Ca3FaceBuilder
 import com.prism.companion.prismos.BoatCrestResourcePack
+import com.prism.companion.live.CloudFace
 import com.prism.companion.storage.*
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.Job
@@ -285,6 +286,22 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 .onFailure { log("ERROR", "Could not build custom face: ${it.message}") }
         }
     }
+    /** Builds a cloud-catalogue recipe locally into a real WA37V1 CA3 face. */
+    fun createAndUploadCloudFace(face: CloudFace) {
+        if (!ca3TemplateFile.isFile) return log("ERROR", "The official WA37V1 CA3 template is not ready")
+        val draft = faceDraft
+        viewModelScope.launch(Dispatchers.Default) {
+            runCatching {
+                Ca3FaceBuilder.buildPreset(
+                    ca3TemplateFile.readBytes(), face.name, draft.accent,
+                    face.palette, face.opacity
+                )
+            }.onSuccess { bytes ->
+                withContext(Dispatchers.Main) { uploadWatchFaceFile(bytes) }
+            }.onFailure { log("ERROR", "Could not build cloud face: ${it.message}") }
+        }
+    }
+
     fun createAndUploadPresetFace() {
         if (!ca3TemplateFile.isFile) return log("ERROR", "Import the official CA3 template before installing a generated face")
         val draft = faceDraft

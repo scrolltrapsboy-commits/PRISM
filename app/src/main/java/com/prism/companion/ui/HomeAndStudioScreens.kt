@@ -33,7 +33,7 @@ fun HomeScreen(vm: AppViewModel, nav: Nav) {
     val s by vm.bleState.collectAsStateWithLifecycle()
     val d by vm.data.collectAsStateWithLifecycle()
     val now by rememberNow()
-    val battery = vm.battery(s, d); val hr = vm.heartRate(s, d); val steps = vm.steps(d); val kcal = vm.calories(d)
+    val battery = vm.battery(s, d); val hr = vm.heartRate(s, d); val steps = vm.steps(s, d); val kcal = vm.calories(s, d)
     val linkText = when {
         d.demoMode -> "Demo mode" ; s.isConnected -> s.name ?: "Connected"
         s.link == LinkState.CONNECTING || s.link == LinkState.RECONNECTING || s.link == LinkState.DISCOVERING -> "Connecting…"

@@ -8,7 +8,7 @@ data class WatchFaceDesign(
     val showTelemetry: Boolean, val favourite: Boolean = false,
     val showSeconds: Boolean = false, val use24Hour: Boolean = true, val accent: Int = 0,
     val imageBrightness: Float = 1f, val imageContrast: Float = 1f, val imageSaturation: Float = 1f,
-    val imageZoom: Float = 1f, val imageOffsetX: Float = 0f, val imageOffsetY: Float = 0f,
+    val imageZoom: Float = 1f, val imageOffsetX: Float = 0f, val imageOffsetY: Float = 0f, val glassOpacity: Float = 0.45f,
 )
 
 data class BootDesign(
@@ -54,8 +54,8 @@ internal object Codec {
 
     fun faces(s: String?) = parse(s) { WatchFaceDesign(it.getString("id"), it.getString("name"), it.getString("style"), it.getInt("bg"), it.getBoolean("tel"), it.optBoolean("fav"), it.optBoolean("sec", false), it.optBoolean("h24", true), it.optInt("accent", 0),
         it.optDouble("ib", 1.0).toFloat(), it.optDouble("ic", 1.0).toFloat(), it.optDouble("is", 1.0).toFloat(),
-        it.optDouble("iz", 1.0).toFloat(), it.optDouble("ix", 0.0).toFloat(), it.optDouble("iy", 0.0).toFloat()) }
-    fun facesOut(l: List<WatchFaceDesign>) = JSONArray(l.map { JSONObject().put("id", it.id).put("name", it.name).put("style", it.style).put("bg", it.background).put("tel", it.showTelemetry).put("fav", it.favourite).put("sec", it.showSeconds).put("h24", it.use24Hour).put("accent", it.accent).put("ib", it.imageBrightness.toDouble()).put("ic", it.imageContrast.toDouble()).put("is", it.imageSaturation.toDouble()).put("iz", it.imageZoom.toDouble()).put("ix", it.imageOffsetX.toDouble()).put("iy", it.imageOffsetY.toDouble()) }).toString()
+        it.optDouble("iz", 1.0).toFloat(), it.optDouble("ix", 0.0).toFloat(), it.optDouble("iy", 0.0).toFloat(), it.optDouble("go", 0.45).toFloat()) }
+    fun facesOut(l: List<WatchFaceDesign>) = JSONArray(l.map { JSONObject().put("id", it.id).put("name", it.name).put("style", it.style).put("bg", it.background).put("tel", it.showTelemetry).put("fav", it.favourite).put("sec", it.showSeconds).put("h24", it.use24Hour).put("accent", it.accent).put("ib", it.imageBrightness.toDouble()).put("ic", it.imageContrast.toDouble()).put("is", it.imageSaturation.toDouble()).put("iz", it.imageZoom.toDouble()).put("ix", it.imageOffsetX.toDouble()) .put("iy", it.imageOffsetY.toDouble()).put("go", it.glassOpacity.toDouble()) }).toString()
 
     fun boots(s: String?) = parse(s) { BootDesign(it.getString("id"), it.getString("name"), it.getString("text"), it.getString("font"), it.getString("anim"), it.getInt("size"), it.getInt("sp"), it.getString("al"), it.getDouble("speed").toFloat(), it.getString("theme"), it.optBoolean("fav")) }
     fun bootsOut(l: List<BootDesign>) = JSONArray(l.map { JSONObject().put("id", it.id).put("name", it.name).put("text", it.text).put("font", it.font).put("anim", it.animation).put("size", it.sizePx).put("sp", it.spacingPx).put("al", it.align).put("speed", it.speed.toDouble()).put("theme", it.theme).put("fav", it.favourite) }).toString()

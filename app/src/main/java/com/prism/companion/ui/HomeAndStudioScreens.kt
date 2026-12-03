@@ -117,6 +117,7 @@ fun FaceStudioScreen(vm: AppViewModel, nav: Nav) {
     val caps by vm.capabilities.collectAsStateWithLifecycle()
     val now by rememberNow()
     val f = vm.faceDraft
+    val prismVerified = s.protocolReady && s.profile == DeviceProfile.KAHA_WA37V1_CANDIDATE
     val canApply = caps.firstOrNull { it.id == CapabilityId.WATCH_FACE_TRANSFER }?.usable == true
     val context = LocalContext.current
     val faceFilePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -144,7 +145,7 @@ fun FaceStudioScreen(vm: AppViewModel, nav: Nav) {
             } else Toast.makeText(context, "Could not read the selected image.", Toast.LENGTH_LONG).show()
         }
     }
-    PrismScreen("Watch Face Studio", nav, route = Routes.FACE_STUDIO, showBack = false, trailing = { RoundIconButton(PIcon.Bookmark, "Library", { nav.go(Routes.SAVED) }) }) {
+    PrismScreen("Watch Face Studio", nav, route = Routes.FACE_STUDIO, showBack = false, showPrismStudio = prismVerified, trailing = { RoundIconButton(PIcon.Bookmark, "Library", { nav.go(Routes.SAVED) }) }) {
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             // 410 × 502 display ratio (0.817), framed separately from the square app watch mock.
             Box(

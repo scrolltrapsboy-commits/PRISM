@@ -355,6 +355,66 @@ class BleManager(
         enqueueUart(g, NordicUartProtocol.notification(17, "PRISM Companion", "Test notification from your phone"))
     }
 
+    private suspend fun writeFacePacket(g: BluetoothGatt, packet: ByteArray) {
+        uartWriteMutex.withLock {
+            if (g !== gatt) throw IllegalStateException("Watch disconnected during face transfer")
+            val tx = g.getService(Uuids.NORDIC_UART_SERVICE)?.getCharacteristic(Uuids.NORDIC_UART_TX)
+                ?: throw IllegalStateException("Nordic UART write characteristic unavailable")
+            val result = CompletableDeferred<Int>()
+            pendingFileWrite = result
+            tx.writeType = BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
+            @Suppress("DEPRECATION")
+            tx.value = packet
+            @Suppress("DEPRECATION")
+            val started = g.writeCharacteristic(tx)
+            if (!started) {
+                pendingFileWrite = null
+                throw IllegalStateException("Android BLE stack refused a face-data packet")
+            }
+            val status = withTimeout(10_000L) { result.await() }
+            pendingFileWrite = null
+            if (status != BluetoothGatt.GATT_SUCCESS) throw IllegalStateException("BLE packet write failed (status $status)")
+        }
+    }
+
+    /** Uploads a validated KaHa CA3 file as face 996; never touches Realtek DFU services. */
+    fun uploadWatchFaceFile(bytes: ByteArray) {
+        val g = gatt ?: return log("ERROR", "Connect to the watch before uploading a face")
+        if (!_state.value.protocolReady) return log("ERROR", "WA37V1 command handshake is not verified")
+        if (fileTransferActive || queue.pending > 0) return log("WARN", "Wait for current BLE operations to finish before face upload")
+        val packets = try { NordicUartProtocol.faceUploadFrames(bytes, 996) } catch (t: Throwable) {
+            return log("ERROR", "Face file rejected: ${t.message}")
+        }
+        while (fileTransferAcks.tryReceive().isSuccess) { }
+        fileTransferActive = true
+        scope.launch {
+            try {
+                log("INFO", "Uploading validated CA3 face file (${bytes.size} bytes)")
+                var written = 0
+                packets.forEachIndexed { index, packet ->
+                    writeFacePacket(g, packet)
+                    val before = written
+                    written += packet.size - if (index == 0) 12 else 4
+                    val crossedAckBoundary = (before - 6) / 2048 != (written - 6) / 2048
+                    if (crossedAckBoundary || index == packets.lastIndex) {
+                        val ack = withTimeout(15_000L) { fileTransferAcks.receive() }
+                        val status = ack.lastOrNull()?.toInt()?.and(0xff)
+                        if (status != 1) {
+                            val reason = if (status == 0) "watch is busy" else "watch reported insufficient memory"
+                            throw IllegalStateException("Face transfer stopped: $reason")
+                        }
+                    }
+                    if (index > 0 && index % 400 == 0) log("INFO", "Face upload progress: ${index * 100 / packets.size}%")
+                }
+                log("INFO", "Watch acknowledged the complete face file. Check the watch face list.")
+            } catch (t: Throwable) {
+                log("ERROR", "Face upload failed: ${t.message ?: t::class.java.simpleName}")
+            } finally {
+                pendingFileWrite = null
+                fileTransferActive = false
+            }
+        }
+    }
     private fun handleValue(uuid: UUID, value: ByteArray?, status: Int) {
         val now = System.currentTimeMillis()
         if (status == BluetoothGatt.GATT_SUCCESS) {

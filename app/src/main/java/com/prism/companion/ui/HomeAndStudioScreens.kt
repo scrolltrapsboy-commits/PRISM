@@ -125,6 +125,7 @@ fun FaceStudioScreen(vm: AppViewModel, nav: Nav) {
     val prismVerified = s.protocolReady && s.profile == DeviceProfile.KAHA_WA37V1_CANDIDATE
     val canApply = caps.firstOrNull { it.id == CapabilityId.WATCH_FACE_TRANSFER }?.usable == true
     val context = LocalContext.current
+    val imageLoadScope = rememberCoroutineScope()
     var selectedPhotoBytes by remember { mutableStateOf<ByteArray?>(null) }
     val photoPreviewBitmap by produceState<Bitmap?>(initialValue = null, key1 = selectedPhotoBytes) {
         value = withContext(Dispatchers.IO) {
@@ -160,15 +161,31 @@ fun FaceStudioScreen(vm: AppViewModel, nav: Nav) {
         }
     }
     val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) {
-            val bytes = runCatching { context.contentResolver.openInputStream(uri)?.use { it.readBytes() } }.getOrNull()
-            if (bytes != null && bytes.size <= 15 * 1024 * 1024) {
+        if (uri != null) imageLoadScope.launch {
+            val bytes = withContext(Dispatchers.IO) {
+                runCatching {
+                    context.contentResolver.openInputStream(uri)?.use { input ->
+                        val output = java.io.ByteArrayOutputStream()
+                        val buffer = ByteArray(64 * 1024)
+                        var total = 0
+                        while (true) {
+                            val count = input.read(buffer)
+                            if (count < 0) break
+                            total += count
+                            if (total > 15 * 1024 * 1024) throw IllegalArgumentException("Image exceeds 15 MB")
+                            output.write(buffer, 0, count)
+                        }
+                        output.toByteArray()
+                    }
+                }.getOrNull()
+            }
+            if (bytes != null) {
                 selectedPhotoBytes = bytes
                 Toast.makeText(context, "Photo loaded. Adjust the image controls, then tap Install selected photo face.", Toast.LENGTH_LONG).show()
-            } else Toast.makeText(context, if (bytes == null) "Could not read the selected image." else "Choose an image smaller than 15 MB.", Toast.LENGTH_LONG).show()
+            } else Toast.makeText(context, "Could not read the image. Choose a valid image smaller than 15 MB.", Toast.LENGTH_LONG).show()
         }
     }
-    PrismScreen("Watch Face Studio", nav, route = Routes.FACE_STUDIO, showBack = false, showPrismStudio = prismVerified, trailing = { RoundIconButton(PIcon.Bookmark, "Library", { nav.go(Routes.SAVED) }) }) {
+        PrismScreen("Watch Face Studio", nav, route = Routes.FACE_STUDIO, showBack = false, showPrismStudio = prismVerified, trailing = { RoundIconButton(PIcon.Bookmark, "Library", { nav.go(Routes.SAVED) }) }) {
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             // 410 × 502 display ratio (0.817), framed separately from the square app watch mock.
             Box(

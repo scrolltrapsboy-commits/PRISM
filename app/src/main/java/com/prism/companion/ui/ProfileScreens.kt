@@ -1,5 +1,14 @@
 package com.prism.companion.ui
 
+import android.app.Activity
+import android.content.Intent
+import android.net.Uri
+import java.io.File
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.launch
+import com.prism.companion.update.AppUpdateInfo
+import com.prism.companion.update.AppUpdater
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -81,6 +90,14 @@ fun ProfileScreen(vm: AppViewModel, nav: Nav) {
     val d by vm.data.collectAsStateWithLifecycle()
     var editName by remember { mutableStateOf(false) }
     var nameDraft by remember { mutableStateOf("") }
+    val context = LocalContext.current
+    val activity = context as? Activity
+    val updateScope = rememberCoroutineScope()
+    var updateChecking by remember { mutableStateOf(false) }
+    var updateDownloading by remember { mutableStateOf(false) }
+    var updateInfo by remember { mutableStateOf<AppUpdateInfo?>(null) }
+    var downloadedUpdate by remember { mutableStateOf<File?>(null) }
+    var updateStatus by remember { mutableStateOf("Check GitHub for the latest signed PRISM release.") }
     val initials = d.displayName.split(" ").filter { it.isNotBlank() }.take(2).joinToString("") { it.first().uppercase() }.ifEmpty { "P" }
     PrismScreen("Profile & Settings", nav, route = Routes.PROFILE, showBack = false, showPrismStudio = prismVerified, trailing = { StatusPill("v1.0.0") }) {
         GlassCard(onClick = { nameDraft = d.displayName; editName = true }) {
@@ -102,6 +119,45 @@ fun ProfileScreen(vm: AppViewModel, nav: Nav) {
                 Column(Modifier.weight(1f)) { PText("Demo mode", PrismType.TitleMd); PText("Shows labelled sample values instead of device data.", PrismType.BodyMd, c.onSurfaceVariant) }
                 PrismToggle(d.demoMode, { vm.setDemo(it) })
             }
+        }
+        GlassCard {
+            PText("PRISM app updates", PrismType.TitleMd)
+            PText(updateStatus, PrismType.BodyMd, c.onSurfaceVariant)
+            PrismButton("Check for updates", {
+                if (activity != null) updateScope.launch {
+                    updateChecking = true
+                    updateStatus = "Checking the latest GitHub release…"
+                    runCatching { AppUpdater.checkLatest(activity) }
+                        .onSuccess { found ->
+                            updateInfo = found
+                            updateStatus = if (found == null) "No newer signed release is published yet. You can view the latest build history below." else "Version ${found.versionName} is available."
+                        }
+                        .onFailure { updateStatus = "Update check failed: ${it.message}" }
+                    updateChecking = false
+                }
+            }, enabled = activity != null && !updateChecking)
+            if (updateInfo != null && downloadedUpdate == null) {
+                PrismButton("Download update", {
+                    if (activity != null) updateScope.launch {
+                        updateDownloading = true
+                        updateStatus = "Downloading and validating the update APK…"
+                        runCatching { AppUpdater.download(activity, updateInfo!!) }
+                            .onSuccess { apk -> downloadedUpdate = apk; updateStatus = "Update downloaded and package identity verified. Tap Install to continue." }
+                            .onFailure { updateStatus = "Download failed: ${it.message}" }
+                        updateDownloading = false
+                    }
+                }, enabled = activity != null && !updateDownloading, kind = ButtonKind.Secondary)
+            }
+            if (downloadedUpdate != null) {
+                PrismButton("Install downloaded update", {
+                    if (activity != null) runCatching { AppUpdater.install(activity, downloadedUpdate!!) }
+                        .onFailure { updateStatus = "Installer could not be opened: ${it.message}" }
+                }, enabled = activity != null, kind = ButtonKind.Secondary)
+                PText("If Android asks, allow PRISM to install unknown apps, return here, and tap Install again. The APK must use the same signing key as the installed app.", PrismType.LabelSm, c.onSurfaceVariant)
+            }
+            PrismButton("Open PRISM build history", {
+                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/scrolltrapsboy-commits/PRISM/actions")))
+            }, kind = ButtonKind.Secondary)
         }
         GlassCard(padding = 0.dp) {
             if (prismVerified) {

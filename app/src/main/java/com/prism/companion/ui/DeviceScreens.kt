@@ -18,6 +18,7 @@ import com.prism.companion.AppViewModel
 import com.prism.companion.bluetooth.LinkState
 import com.prism.companion.bluetooth.Uuids
 import com.prism.companion.capabilities.CapabilityId
+import com.prism.companion.capabilities.DeviceProfile
 import com.prism.companion.capabilities.SupportLevel
 import com.prism.companion.designsystem.*
 import com.prism.companion.navigation.Nav
@@ -32,11 +33,17 @@ private const val PREVIEW_NOTE = "Preview only: these settings are stored on thi
 @Composable
 fun WatchSettingsScreen(vm: AppViewModel, nav: Nav) {
     val c = Prism.colors
+    val s by vm.bleState.collectAsStateWithLifecycle()
+    val prismVerified = s.protocolReady && s.profile == DeviceProfile.KAHA_WA37V1_CANDIDATE
     val d by vm.data.collectAsStateWithLifecycle()
     var confirm by remember { mutableStateOf(false) }
     var brightness by remember { mutableFloatStateOf(vm.data.value.int("w_brightness", 75).toFloat()) }
     LaunchedEffect(brightness) { kotlinx.coroutines.delay(300); vm.putSetting("w_brightness", brightness.toInt()) }
-    PrismScreen("Watch Settings", nav) {
+    PrismScreen("Watch Settings", nav, showPrismStudio = prismVerified) {
+        if (!prismVerified) {
+            UnavailableBanner("PRISM watch settings are hidden until a WA37V1 command handshake is verified.")
+            return@PrismScreen
+        }
         UnavailableBanner(PREVIEW_NOTE)
         SectionLabel("Display & wake")
         GlassCard {
@@ -299,8 +306,13 @@ fun FirmwareScreen(vm: AppViewModel, nav: Nav) {
     val c = Prism.colors
     val s by vm.bleState.collectAsStateWithLifecycle()
     val caps by vm.capabilities.collectAsStateWithLifecycle()
+    val prismVerified = s.protocolReady && s.profile == DeviceProfile.KAHA_WA37V1_CANDIDATE
     val cap = caps.first { it.id == CapabilityId.FIRMWARE_UPDATE }
-    PrismScreen("Firmware & Updates", nav) {
+    PrismScreen("Firmware & Updates", nav, showPrismStudio = prismVerified) {
+        if (!prismVerified) {
+            UnavailableBanner("Firmware controls are hidden until a supported PRISM device is verified.")
+            return@PrismScreen
+        }
         GlassCard {
             PText("Current build", PrismType.TitleMd)
             PText(s.info.firmware ?: "Unknown", PrismType.HeadlineMd)

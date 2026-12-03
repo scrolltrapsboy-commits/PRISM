@@ -31,13 +31,13 @@ private val dockItems = listOf(
 )
 
 @Composable
-fun NavDock(current: String, nav: Nav, modifier: Modifier = Modifier) {
+fun NavDock(current: String, nav: Nav, showPrismStudio: Boolean = false, modifier: Modifier = Modifier) {
     val c = Prism.colors
     Row(
         modifier.widthIn(max = Space.MaxContentWidth).fillMaxWidth().padding(horizontal = Space.Lg).glass(PrismShapes.Full).padding(6.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        dockItems.forEach { item ->
+        (if (showPrismStudio) dockItems else dockItems.filterNot { it.route == Routes.BOOT_STUDIO }).forEach { item ->
             val sel = item.route == current
             val bg by animateColorAsState(if (sel) c.primary else androidx.compose.ui.graphics.Color.Transparent, tween(Motion.StateMs, easing = Motion.StateEasing), label = "dock")
             val fg = if (sel) c.onPrimary else c.onSurfaceVariant
@@ -65,6 +65,7 @@ fun PrismScreen(
     showBack: Boolean = true,
     trailing: @Composable (() -> Unit)? = null,
     subtitle: String? = null,
+    showPrismStudio: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val c = Prism.colors
@@ -95,7 +96,7 @@ fun PrismScreen(
         }
         if (dock) {
             Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(bottom = Space.Md), contentAlignment = Alignment.Center) {
-                NavDock(route!!, nav)
+                NavDock(route!!, nav, showPrismStudio)
             }
         }
     }

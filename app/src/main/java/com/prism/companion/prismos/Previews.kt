@@ -3,6 +3,10 @@ package com.prism.companion.prismos
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
+import android.graphics.Bitmap
+import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -96,7 +100,7 @@ fun BootAnimationPreview(d: BootDesign, playKey: Int, playing: Boolean, bezel: D
 }
 
 @Composable
-fun WatchFacePreview(f: WatchFaceDesign, now: Date, hrText: String, batteryText: String, bezel: Dp, modifier: Modifier = Modifier) {
+fun WatchFacePreview(f: WatchFaceDesign, now: Date, hrText: String, batteryText: String, bezel: Dp, modifier: Modifier = Modifier, backgroundBitmap: Bitmap? = null) {
     val c = Prism.colors
     val bg = when (f.background) {
         1 -> Color(0xFFF0F3F7)
@@ -117,7 +121,10 @@ fun WatchFacePreview(f: WatchFaceDesign, now: Date, hrText: String, batteryText:
         else String.format("%02d:%02d", hour, cal.get(Calendar.MINUTE))
     val accents = listOf(Color(0xFF171717), Color(0xFF4B72C2), Color(0xFF2E8067), Color(0xFF9A6AAB), Color(0xFFB06A43))
     val accent = accents.getOrElse(f.accent) { accents.first() }
-    Box(modifier.fillMaxSize().background(bg), contentAlignment = Alignment.Center) {
+    Box(modifier.fillMaxSize().then(if (backgroundBitmap == null) Modifier.background(bg) else Modifier), contentAlignment = Alignment.Center) {
+        if (backgroundBitmap != null) {
+            Image(backgroundBitmap.asImageBitmap(), contentDescription = "Selected watch-face photo", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        }
         when (f.style) {
             "Analog" -> {
                 val tick = if (f.background >= 6) Color(0xFF777D88) else Color(0xFF888888)

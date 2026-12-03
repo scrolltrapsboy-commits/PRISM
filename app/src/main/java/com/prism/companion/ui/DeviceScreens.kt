@@ -146,10 +146,16 @@ fun HealthScreen(vm: AppViewModel, nav: Nav) {
     val c = Prism.colors
     val s by vm.bleState.collectAsStateWithLifecycle()
     val d by vm.data.collectAsStateWithLifecycle()
+    val caps by vm.dashboardCapabilities.collectAsStateWithLifecycle()
     val hr = vm.heartRate(s, d); val steps = vm.steps(s, d); val kcal = vm.calories(s, d)
     PrismScreen("Health Dashboard", nav, trailing = { PText("Sports", PrismType.LabelLg, modifier = Modifier.clickable { nav.go(Routes.SPORTS) }.padding(Space.Sm)) }) {
-        if (d.demoMode) UnavailableBanner("Demo mode: every value on this screen is sample data, not from a watch.")
-        GlassCard {
+        if (!s.isConnected && !d.demoMode) UnavailableBanner("Connect a smartwatch to build a dashboard from its detected features.")
+        if (d.demoMode && !s.isConnected) UnavailableBanner("Demo mode: every value on this screen is sample data, not from a watch.")
+        if (caps.any { it.id == CapabilityId.BATTERY }) GlassCard {
+            PText("Battery", PrismType.TitleMd)
+            PText(vm.battery(s, d).text("%", "—"), PrismType.DisplayMd)
+        }
+        if (caps.any { it.id == CapabilityId.HEART_RATE }) GlassCard {
             Row(horizontalArrangement = Arrangement.spacedBy(Space.Sm), verticalAlignment = Alignment.CenterVertically) { PIconView(PIcon.Heart, c.onSurface); PText("Heart rate", PrismType.TitleMd) }
             PText(if (hr.value != null) "${hr.value}" else "—", PrismType.DisplayLg)
             PText(when {
@@ -160,11 +166,11 @@ fun HealthScreen(vm: AppViewModel, nav: Nav) {
                 else -> "No reading · connect a watch"
             }, PrismType.BodyMd, c.onSurfaceVariant)
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.Md)) {
-            TelemetryTile(PIcon.Walk, "Daily steps", steps.text("", "Not supported by this device"), Modifier.weight(1f), steps.isDemo)
-            TelemetryTile(PIcon.Fire, "Active calories", kcal.text("kcal", "Not supported by this device"), Modifier.weight(1f), kcal.isDemo)
+        if (caps.any { it.id == CapabilityId.STEPS }) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.Md)) {
+            TelemetryTile(PIcon.Walk, "Daily steps", steps.text("", "—"), Modifier.weight(1f), steps.isDemo)
+            if (s.liveCalories != null) TelemetryTile(PIcon.Fire, "Active calories", kcal.text("kcal", "—"), Modifier.weight(1f), kcal.isDemo)
         }
-        GlassCard {
+        if (caps.any { it.id == CapabilityId.HEART_RATE }) GlassCard {
             PText("Heart-rate history", PrismType.TitleMd)
             PText("Real samples from the connected watch · one sample per minute", PrismType.LabelSm, c.onSurfaceVariant)
             val history = d.heartRateHistory.takeLast(12)
@@ -187,7 +193,7 @@ fun HealthScreen(vm: AppViewModel, nav: Nav) {
                 PText("Range: ${minBpm}–${maxBpm} bpm · latest ${history.last().bpm} bpm", PrismType.LabelSm, c.onSurfaceVariant)
             }
         }
-        GlassCard {
+        if (caps.any { it.id == CapabilityId.STEPS }) GlassCard {
             PText("Weekly step trend", PrismType.TitleMd)
             if (d.demoMode) {
                 val data = com.prism.companion.core.DemoData.WEEK_STEPS; val mx = data.max().toFloat()

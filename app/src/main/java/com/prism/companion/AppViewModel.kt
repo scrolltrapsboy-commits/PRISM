@@ -281,7 +281,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val draft = faceDraft
         val accent = draft.accent
         viewModelScope.launch(Dispatchers.Default) {
-            runCatching { Ca3FaceBuilder.build(ca3TemplateFile.readBytes(), imageBytes, accent, brightness, contrast, saturation, draft.imageZoom, draft.imageOffsetX, draft.imageOffsetY) }
+            runCatching { Ca3FaceBuilder.build(ca3TemplateFile.readBytes(), imageBytes, accent, brightness, contrast, saturation, draft.imageZoom, draft.imageOffsetX, draft.imageOffsetY, draft.glassOpacity) }
                 .onSuccess { bytes -> withContext(Dispatchers.Main) { uploadWatchFaceFile(bytes) } }
                 .onFailure { log("ERROR", "Could not build custom face: ${it.message}") }
         }
@@ -299,6 +299,23 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             }.onSuccess { bytes ->
                 withContext(Dispatchers.Main) { uploadWatchFaceFile(bytes) }
             }.onFailure { log("ERROR", "Could not build cloud face: ${it.message}") }
+        }
+    }
+
+    /** Save a downloaded cloud recipe as a separate local favourite in My Faces. */
+    fun saveCloudFace(face: CloudFace) {
+        val draft = faceDraft
+        val saved = draft.copy(
+            id = UUID.randomUUID().toString(),
+            name = face.name.take(32),
+            style = "Digital",
+            background = face.palette.coerceIn(0, 15),
+            glassOpacity = face.opacity.coerceIn(0f, 0.85f),
+            favourite = true
+        )
+        viewModelScope.launch {
+            store.upsertFace(saved)
+            log("INFO", "Saved cloud watch face '${face.name}' to My Faces")
         }
     }
 

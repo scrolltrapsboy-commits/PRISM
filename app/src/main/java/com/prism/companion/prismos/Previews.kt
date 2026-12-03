@@ -117,24 +117,19 @@ fun LiveWatchFacePreview(design: WatchFaceDesign, heartRateText: String, battery
 @Composable
 fun WatchFacePreview(f: WatchFaceDesign, now: Date, hrText: String, batteryText: String, bezel: Dp, modifier: Modifier = Modifier, backgroundBitmap: Bitmap? = null) {
     val c = Prism.colors
-    val bg = when (f.background) {
-        1 -> Color(0xFFF0F3F7)
-        2 -> Color(0xFFDCEBE8)
-        3 -> Color(0xFFD9DEE5)
-        4 -> Color(0xFFE8E4F2)
-        5 -> Color(0xFFE3EDF4)
-        6 -> Color(0xFF17191E)
-        7 -> Color(0xFF101C2C)
-        8 -> Color(0xFF26282C)
-        9 -> Color(0xFF0B1020)
-        else -> Color.White
-    }
-    val ink = if (f.background >= 6) Color(0xFFF5F5F7) else Color(0xFF171717)
+    val backgrounds = listOf(
+        Color(0xFF050914), Color(0xFF090A18), Color(0xFF061A18), Color(0xFF111318),
+        Color(0xFF180C22), Color(0xFF07121F), Color(0xFF1B1010), Color(0xFF080E19),
+        Color(0xFF061B20), Color(0xFF05070D), Color(0xFF1A1018), Color(0xFF071522),
+        Color(0xFF190B18), Color(0xFF171710), Color(0xFF0C1017), Color(0xFF1A0C18)
+    )
+    val bg = backgrounds.getOrElse(f.background.coerceIn(0, 15)) { Color(0xFF050914) }
+    val ink = Color(0xFFF5F5F7)
     val cal = remember(now) { Calendar.getInstance().apply { time = now } }
     val hour = if (f.use24Hour) cal.get(Calendar.HOUR_OF_DAY) else ((cal.get(Calendar.HOUR) + 11) % 12) + 1
     val time = if (f.showSeconds) String.format("%02d:%02d:%02d", hour, cal.get(Calendar.MINUTE), cal.get(Calendar.SECOND))
         else String.format("%02d:%02d", hour, cal.get(Calendar.MINUTE))
-    val accents = listOf(Color(0xFF171717), Color(0xFF4B72C2), Color(0xFF2E8067), Color(0xFF9A6AAB), Color(0xFFB06A43))
+    val accents = listOf(Color(0xFF171717), Color(0xFF4B72C2), Color(0xFF2E8067), Color(0xFF9A6AAB), Color(0xFFB06A43), Color(0xFF18A8B8), Color(0xFFE05D8C), Color(0xFF8A6CE0), Color(0xFF91A94C), Color(0xFFE0A12D))
     val accent = accents.getOrElse(f.accent) { accents.first() }
     Box(modifier.fillMaxSize().then(if (backgroundBitmap == null) Modifier.background(bg) else Modifier), contentAlignment = Alignment.Center) {
         if (backgroundBitmap != null) {

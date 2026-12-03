@@ -25,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -206,8 +207,8 @@ val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.Open
         }
         PText("On-phone preview using the phone clock.", PrismType.LabelSm, c.onSurfaceVariant, align = TextAlign.Center, modifier = Modifier.fillMaxWidth())
         GlassCard {
-            PText("Customize surface", PrismType.TitleMd)
-            PText("Background palette · preview and generated Liquid Glass face", PrismType.BodyMd, c.onSurfaceVariant)
+            PText("Customize your watch face", PrismType.TitleMd)
+            PText("Choose a background, digit colour and photo finish. Changes are previewed before CA3 installation.", PrismType.BodyMd, c.onSurfaceVariant)
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Space.Md)) {
                 listOf(
                     Color(0xFF6B91A8), Color(0xFF8D6FAE), Color(0xFF8ABEB0), Color(0xFFB8C5D4),
@@ -230,7 +231,7 @@ val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.Open
             }
             PText("Accent colour", PrismType.BodyMd, c.onSurfaceVariant)
             Row(horizontalArrangement = Arrangement.spacedBy(Space.Md)) {
-                listOf(Color(0xFF171717), Color(0xFF4B72C2), Color(0xFF2E8067), Color(0xFF9A6AAB), Color(0xFFB06A43)).forEachIndexed { i, col ->
+                listOf(Color(0xFF171717), Color(0xFF4B72C2), Color(0xFF2E8067), Color(0xFF9A6AAB), Color(0xFFB06A43), Color(0xFF18A8B8), Color(0xFFE05D8C), Color(0xFF8A6CE0), Color(0xFF91A94C), Color(0xFFE0A12D)).forEachIndexed { i, col ->
                     Box(Modifier.size(30.dp).clip(CircleShape).background(col).border(if (f.accent == i) 3.dp else 1.dp, if (f.accent == i) c.primary else c.outlineVariant, CircleShape).clickable { vm.faceDraft = f.copy(accent = i) })
                 }
             }
@@ -241,45 +242,102 @@ val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.Open
             LabeledSlider("Image zoom", "${(f.imageZoom * 100).toInt()}%", f.imageZoom, 1f..2.5f) { vm.faceDraft = f.copy(imageZoom = it) }
             LabeledSlider("Image position · horizontal", "${(f.imageOffsetX * 100).toInt()}%", f.imageOffsetX, -1f..1f) { vm.faceDraft = f.copy(imageOffsetX = it) }
             LabeledSlider("Image position · vertical", "${(f.imageOffsetY * 100).toInt()}%", f.imageOffsetY, -1f..1f) { vm.faceDraft = f.copy(imageOffsetY = it) }
-            SectionLabel("Generated Liquid Glass face effects")
-            LabeledSlider("Glass overlay strength", "${(f.glassOpacity * 100).toInt()}%", f.glassOpacity, 0.05f..0.85f) { vm.faceDraft = f.copy(glassOpacity = it) }
+            SectionLabel("Glass finish · photo and generated faces")
+            LabeledSlider("Glass overlay strength", "${(f.glassOpacity * 100).toInt()}%", f.glassOpacity, 0f..0.85f) { vm.faceDraft = f.copy(glassOpacity = it) }
+            PrismButton("Reset image adjustments", {
+                vm.faceDraft = f.copy(imageBrightness = 1f, imageContrast = 1f, imageSaturation = 1f, imageZoom = 1f, imageOffsetX = 0f, imageOffsetY = 0f, glassOpacity = 0.45f)
+            }, kind = ButtonKind.Secondary)
             PrismTextField(f.name, { vm.faceDraft = f.copy(name = it.take(32)) }, "Design name")
         }
 
         WatchFaceCatalog(f) { preset -> vm.faceDraft = f.copy(name = preset.name, style = preset.style, background = preset.background, showTelemetry = true) }
-        SectionLabel("PRISM Cloud Faces")
+        SectionLabel("Cloud Watch Faces")
         var cloudFaces by remember { mutableStateOf<List<CloudFace>>(emptyList()) }
-        var cloudLoading by remember { mutableStateOf(true) }
+        var cloudLoading by remember { mutableStateOf(false) }
         var cloudError by remember { mutableStateOf<String?>(null) }
-        LaunchedEffect(Unit) {
-            cloudLoading = true
-            runCatching { CloudFaceRepository.load() }
-                .onSuccess { cloudFaces = it; cloudError = null }
-                .onFailure { cloudError = it.message ?: "Cloud gallery is temporarily unavailable" }
-            cloudLoading = false
+        var cloudQuery by remember { mutableStateOf("") }
+        var cloudCategory by remember { mutableStateOf("All") }
+        val cloudScope = rememberCoroutineScope()
+        fun refreshCloudGallery() {
+            cloudScope.launch {
+                cloudLoading = true
+                cloudError = null
+                runCatching { CloudFaceRepository.load() }
+                    .onSuccess { cloudFaces = it }
+                    .onFailure { cloudError = it.message ?: "Cloud gallery is temporarily unavailable" }
+                cloudLoading = false
+            }
+        }
+        LaunchedEffect(Unit) { refreshCloudGallery() }
+        val cloudCategories = listOf("All") + cloudFaces.map { it.category }.distinct().sorted()
+        val visibleCloudFaces = cloudFaces.filter { face ->
+            (cloudCategory == "All" || face.category == cloudCategory) &&
+                (cloudQuery.isBlank() || face.name.contains(cloudQuery, true) ||
+                    face.subtitle.contains(cloudQuery, true) || face.category.contains(cloudQuery, true))
         }
         GlassCard {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                PText("Online design collection", PrismType.TitleMd)
-                StatusPill(if (cloudLoading) "Loading" else if (cloudFaces.isNotEmpty()) "${cloudFaces.size} designs" else "Offline")
+                Column(Modifier.weight(1f)) {
+                    PText("PRISM Cloud Gallery", PrismType.TitleMd)
+                    PText("Online designs · WA37V1 compatible", PrismType.LabelSm, c.onSurfaceVariant)
+                }
+                StatusPill(if (cloudLoading) "Syncing" else if (cloudFaces.isNotEmpty()) "${cloudFaces.size} faces" else "Offline")
+                RoundIconButton(PIcon.Refresh, "Refresh cloud faces", { refreshCloudGallery() }, enabled = !cloudLoading)
             }
-            PText("Cloud recipes download from PRISM and are rendered on this phone into the WA37V1 CA3 format before installation.", PrismType.LabelSm, c.onSurfaceVariant)
-            if (cloudLoading) PText("Loading cloud designs…", PrismType.BodyMd)
-            cloudError?.let { PText(it, PrismType.LabelSm, c.error) }
-            cloudFaces.forEach { face ->
-                Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.Sm)) {
-                    Column(Modifier.weight(1f)) {
-                        PText(face.name, PrismType.TitleMd)
-                        PText("${face.category} · ${face.subtitle}", PrismType.LabelSm, c.onSurfaceVariant)
+            PText("Browse cloud recipes, preview their look, save them to My Faces or build the selected design locally into the watch's CA3 format before installing.", PrismType.LabelSm, c.onSurfaceVariant)
+            OutlinedTextField(
+                value = cloudQuery,
+                onValueChange = { cloudQuery = it },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                label = { Text("Search cloud faces") }
+            )
+            DropdownField(cloudCategory, cloudCategories, { cloudCategory = it })
+            if (cloudLoading) PText("Connecting to PRISM Cloud…", PrismType.BodyMd)
+            cloudError?.let {
+                PText("Cloud gallery unavailable: $it", PrismType.LabelSm, c.error)
+                PrismButton("Try again", { refreshCloudGallery() }, kind = ButtonKind.Secondary, enabled = !cloudLoading)
+            }
+            if (!cloudLoading && cloudError == null && visibleCloudFaces.isEmpty()) {
+                PText(if (cloudFaces.isEmpty()) "No cloud designs are published yet." else "No faces match this search.", PrismType.LabelSm, c.onSurfaceVariant)
+            }
+            visibleCloudFaces.forEach { face ->
+                val faceColor = listOf(
+                    Color(0xFF6B91A8), Color(0xFF8D6FAE), Color(0xFF8ABEB0), Color(0xFFB8C5D4),
+                    Color(0xFFD19BC8), Color(0xFF68C5D5), Color(0xFFE1A878), Color(0xFF8AA5E8),
+                    Color(0xFF9CE8D8), Color(0xFF8B93A7), Color(0xFFF0B6C8), Color(0xFFB7E6F5),
+                    Color(0xFFE5A7D4), Color(0xFFE7D6A0), Color(0xFFC1D0D7), Color(0xFFF2B18B)
+                )[face.palette.coerceIn(0, 15)]
+                Column(Modifier.fillMaxWidth().padding(vertical = 7.dp), verticalArrangement = Arrangement.spacedBy(Space.Sm)) {
+                    Box(
+                        Modifier.fillMaxWidth().height(82.dp).clip(PrismShapes.Default)
+                            .background(Brush.linearGradient(listOf(Color(0xFF080C18), faceColor.copy(alpha = 0.78f), faceColor))),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            PText(face.name.uppercase(), PrismType.LabelSm, Color.White.copy(alpha = 0.8f))
+                            PText("10:08", PrismType.DisplayLgMobile, Color.White)
+                            PText("68 BPM  ·  84%", PrismType.LabelSm, Color.White.copy(alpha = 0.8f))
+                        }
                     }
-                    PrismButton("Use", {
-                        vm.faceDraft = f.copy(name = face.name, background = face.palette, glassOpacity = face.opacity, style = "Digital")
-                    }, kind = ButtonKind.Secondary)
-                    PrismButton("Install", { vm.createAndUploadCloudFace(face) }, enabled = canApply && vm.ca3TemplateImported)
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            PText(face.name, PrismType.TitleMd)
+                            PText("${face.category} · ${face.subtitle}", PrismType.LabelSm, c.onSurfaceVariant)
+                        }
+                        PrismButton("Use", {
+                            vm.faceDraft = f.copy(name = face.name, background = face.palette, glassOpacity = face.opacity, style = "Digital")
+                        }, kind = ButtonKind.Secondary)
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.Sm)) {
+                        PrismButton("Save to My Faces", { vm.saveCloudFace(face) }, Modifier.weight(1f), kind = ButtonKind.Secondary)
+                        PrismButton("Install on watch", { vm.createAndUploadCloudFace(face) }, Modifier.weight(1f), enabled = canApply && vm.ca3TemplateImported)
+                    }
                 }
                 RowDivider()
             }
-            if (!canApply) PText("Connect your WA37V1 watch and wait for the BLE handshake to install a cloud design.", PrismType.LabelSm, c.onSurfaceVariant)
+            if (!canApply) PText("Connect your WA37V1 watch and complete the BLE handshake to install a cloud design.", PrismType.LabelSm, c.onSurfaceVariant)
+            else if (!vm.ca3TemplateImported) PText("The WA37V1 CA3 engine is still preparing. Install boAt Crest and reopen PRISM if setup does not finish.", PrismType.LabelSm, c.onSurfaceVariant)
         }
         PrismButton("Open official boAt Cloud Watch Faces", {
             val launch = context.packageManager.getLaunchIntentForPackage("com.coveiot.android.boat")
@@ -296,7 +354,7 @@ val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.Open
             context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://liquidglassdesign.com/ui")))
         }, kind = ButtonKind.Secondary, icon = PIcon.Language)
         PText("Web galleries are used for visual inspiration. PRISM creates its own WA37V1-compatible CA3 artwork; third-party Wear OS or Zepp face packages cannot be installed on this watch.", PrismType.LabelSm, c.onSurfaceVariant)
-        PText("The WA37V1 renders its own clock layout. PRISM only exposes controls that are encoded into the CA3 face file.", PrismType.LabelSm, c.onSurfaceVariant)
+        PText("The Ultima Prism uses its own fixed CA3 clock and data layout. Photo crop, brightness, contrast, saturation, glass finish, background artwork and supported digit tint are baked into the installed face. Clock layout and telemetry placement cannot be changed by this CA3 template.", PrismType.LabelSm, c.onSurfaceVariant)
         GlassCard {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 PText("Official CA3 engine", PrismType.TitleMd)
@@ -307,7 +365,7 @@ val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.Open
         if (!canApply) UnavailableBanner("Connect to a WA37V1 and wait for its Nordic UART handshake before installing a face.")
         else if (!vm.ca3TemplateImported) UnavailableBanner("Install or update the official boAt Crest app, then reopen PRISM. PRISM will look for its CA3 template automatically; no manual file import is needed.")
         Row(horizontalArrangement = Arrangement.spacedBy(Space.Md)) {
-            PrismButton("Save Favourite", { vm.saveFace(true) }, Modifier.weight(1f), icon = PIcon.Heart, kind = ButtonKind.Secondary)
+            PrismButton("Save to My Faces", { vm.saveFace(true) }, Modifier.weight(1f), icon = PIcon.Heart, kind = ButtonKind.Secondary)
             PrismButton("Create from photo", { imagePicker.launch(arrayOf("image/*")) }, Modifier.weight(1f), icon = PIcon.Sync, enabled = canApply && vm.ca3TemplateImported)
         }
         PrismButton("Install selected photo face", {

@@ -27,10 +27,10 @@ No third-party account credentials, tokens, signing keys, or private user data a
 
 | boAt Crest / Ultima Prism feature | PRISM status | Remaining requirement |
 |---|---|---|
-| Custom photo watch face | Implemented in PRISM | Physical transfer validation |
+| Custom photo watch face | CA3 photo editor with crop/zoom/position, brightness, contrast, saturation, glass finish and digit tint | Physical transfer validation and persistence validation |
 | CA3 templates and cricket/football face artwork | Imported from supplied Crest resources | Confirm activation on physical watch |
 | PRISM Cloud Faces recipe gallery | Implemented in-app | It is PRISM's gallery, not Crest's authenticated private catalogue |
-| Watch-face time/date/steps/heart-rate/battery fields | Partial | Verify which fields the WA37V1 CA3 renderer actually supports |
+| Watch-face time/date/steps/heart-rate/battery fields | Uses the fixed WA37V1 CA3 template layout | Verify which telemetry fields are rendered by the firmware; positions cannot be edited in this template |
 | Heart-rate live reading | Implemented from observed standard HR service / WA37V1 stream | Physical measurement workflow validation |
 | Live steps | Implemented through observed WA37V1 stream | Validate values and long-session reliability |
 | Battery and device information | Implemented through standard GATT | Additional proprietary fields remain unknown |
@@ -63,7 +63,14 @@ No third-party account credentials, tokens, signing keys, or private user data a
 - Phone & Calling screen: opens Android's dialer, lets the user choose a phone contact, opens call history, and guides pairing the watch's separate Classic Bluetooth HFP connection.
 - Phone music panel: active media-session title/artist, previous, play/pause, next, volume up and volume down.
 - Sports & Activity: displays the 119 activity names extracted from `assets/chrome_iris_activities.json`, with search. Every entry remains labelled as catalogue/reference data; no workout command is sent.
-- Existing PRISM face studio, cloud recipe gallery, weather, live sports feeds, notifications, BLE connection, battery, heart rate, steps and diagnostics remain in place.
+- Watch Face Studio: expanded to 16 selectable CA3 designs (2 boAt Crest sports backgrounds plus 14 original locally generated themes), 16 background palettes, 10 supported digit accents, photo crop/zoom/position, brightness, contrast, saturation and glass-finish adjustment. Preview and generated photo artwork use the same customization settings.
+- Existing PRISM cloud recipe gallery, weather, live sports feeds, notifications, BLE connection, battery, heart rate, steps and diagnostics remain in place.
+
+## Watch-face customization boundary
+
+The APK includes many watch-family-specific face engines and resources. The PRISM studio uses the validated 368×448 WA37V1 CA3 template and the two model-matched CA3 sports backgrounds. Its fixed CA3 layout supplies the clock/date/data glyph positions. PRISM can safely customize the encoded background artwork, crop, image adjustments, glass finish and supported digit tint. It cannot truthfully claim arbitrary widget repositioning, changing the firmware clock layout, video faces, or importing another watch model's binary dial format into WA37V1.
+
+The official Crest cloud watch-face catalogue remains account-bound in boAt Crest; PRISM does not reuse private account tokens or claim access to that authenticated catalogue.
 
 ## Why some Crest functions cannot be copied directly
 

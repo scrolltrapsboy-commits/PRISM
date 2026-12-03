@@ -131,7 +131,7 @@ fun ProfileScreen(vm: AppViewModel, nav: Nav) {
                     runCatching { AppUpdater.checkLatest(activity) }
                         .onSuccess { found ->
                             updateInfo = found
-                            updateStatus = if (found == null) "No newer signed release is published yet. You can view the latest build history below." else "Version ${found.versionName} is available."
+                            updateStatus = if (found == null) "No signed release is published yet. Complete the one-time signing setup and publish a version tag to enable in-app updates." else "Version ${found.versionName} is available."
                         }
                         .onFailure { updateStatus = "Update check failed: ${it.message}" }
                     updateChecking = false
@@ -159,6 +159,9 @@ fun ProfileScreen(vm: AppViewModel, nav: Nav) {
                 }, enabled = activity != null, kind = ButtonKind.Secondary)
                 PText("If Android asks, allow PRISM to install unknown apps, return here, and tap Install again. The APK must use the same signing key as the installed app.", PrismType.LabelSm, c.onSurfaceVariant)
             }
+            PrismButton("Open update setup guide", {
+                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/scrolltrapsboy-commits/PRISM/blob/main/docs/IN_APP_UPDATES.md")))
+            }, kind = ButtonKind.Secondary)
             PrismButton("Open PRISM build history", {
                 context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/scrolltrapsboy-commits/PRISM/actions")))
             }, kind = ButtonKind.Secondary)

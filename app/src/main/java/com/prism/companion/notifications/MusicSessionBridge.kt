@@ -1,5 +1,7 @@
 package com.prism.companion.notifications
 
+import android.content.Context
+import android.media.AudioManager
 import android.media.MediaMetadata
 import android.media.session.MediaController
 import android.media.session.PlaybackState
@@ -64,4 +66,12 @@ object MusicSessionBridge {
     }
     fun next() { active?.transportControls?.skipToNext() }
     fun previous() { active?.transportControls?.skipToPrevious() }
+    fun volumeUp(context: Context) {
+        (context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager)
+            ?.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE, AudioManager.FLAG_SHOW_UI)
+    }
+    fun volumeDown(context: Context) {
+        (context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager)
+            ?.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, AudioManager.FLAG_SHOW_UI)
+    }
 }

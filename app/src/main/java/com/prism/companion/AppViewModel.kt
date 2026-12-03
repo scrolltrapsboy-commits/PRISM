@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.prism.companion.bluetooth.BleManager
+import com.prism.companion.bluetooth.BleCommandBridge
 import com.prism.companion.bluetooth.BleState
 import com.prism.companion.bluetooth.LinkState
 import com.prism.companion.bluetooth.ScanDevice

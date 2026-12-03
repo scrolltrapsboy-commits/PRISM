@@ -75,8 +75,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         else -> Reading(null, Source.NONE)
     }
     /** No documented characteristic exists for steps/calories; only demo mode shows values. */
-    fun steps(d: StoreData) = if (d.demoMode) Reading(DemoData.STEPS, Source.DEMO) else Reading(null, Source.NONE)
-    fun calories(d: StoreData) = if (d.demoMode) Reading(DemoData.CALORIES, Source.DEMO) else Reading(null, Source.NONE)
+    fun steps(s: BleState, d: StoreData) = when {
+        d.demoMode -> Reading(DemoData.STEPS, Source.DEMO)
+        s.isConnected && s.liveSteps != null -> Reading(s.liveSteps, Source.DEVICE)
+        else -> Reading(null, Source.NONE)
+    }
+    fun calories(s: BleState, d: StoreData) = when {
+        d.demoMode -> Reading(DemoData.CALORIES, Source.DEMO)
+        s.isConnected && s.liveCalories != null -> Reading(s.liveCalories, Source.DEVICE)
+        else -> Reading(null, Source.NONE)
+    }
 
     // ----- BLE actions
     fun startScan() = ble.startScan()
@@ -85,6 +93,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun connect(d: ScanDevice) { ble.connect(d.address, d.name) }
     fun disconnect() = ble.disconnect()
     fun syncNow() { log("INFO", "Manual synchronise requested"); ble.refresh() }
+    fun setWatchTime() = ble.setWatchTime()
+    fun vibrateWatch() = ble.vibrateWatch()
+    fun startLiveHeartRate() = ble.startLiveHeartRate()
+    fun stopLiveHeartRate() = ble.stopLiveHeartRate()
+    fun startLiveSteps() = ble.startLiveSteps()
+    fun stopLiveSteps() = ble.stopLiveSteps()
+    fun sendTestNotification() = ble.sendTestNotification()
     fun forgetWatch() {
         ble.disconnect()
         viewModelScope.launch { store.clearDevices() }

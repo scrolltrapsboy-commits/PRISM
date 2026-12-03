@@ -198,7 +198,7 @@ fun HealthScreen(vm: AppViewModel, nav: Nav) {
         }
         if (caps.any { it.id == CapabilityId.STEPS }) GlassCard {
             PText("Weekly step trend", PrismType.TitleMd)
-            if (d.demoMode) {
+            if (d.demoMode && !s.isConnected) {
                 val data = com.prism.companion.core.DemoData.WEEK_STEPS; val mx = data.max().toFloat()
                 Row(Modifier.fillMaxWidth().height(110.dp), horizontalArrangement = Arrangement.spacedBy(Space.Sm), verticalAlignment = Alignment.Bottom) {
                     data.forEachIndexed { i, v ->

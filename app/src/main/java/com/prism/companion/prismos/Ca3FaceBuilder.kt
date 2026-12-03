@@ -4,7 +4,13 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Paint
-import android.graphics.Rect
+import android.graphics.ColorMatrix
+import android.graphics.ColorMatrixColorFilter
+import android.graphics.LinearGradient
+import android.graphics.RadialGradient
+import android.graphics.RectF
+import android.graphics.Shader
+import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.math.max
@@ -32,7 +38,7 @@ object Ca3FaceBuilder {
         }
     }
 
-    fun build(template: ByteArray, imageBytes: ByteArray, accentIndex: Int = 0): ByteArray {
+    fun build(template: ByteArray, imageBytes: ByteArray, accentIndex: Int = 0, brightness: Float = 1f, contrast: Float = 1f, saturation: Float = 1f): ByteArray {
         validateTemplate(template)
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(imageBytes, 0, imageBytes.size, bounds)
@@ -43,8 +49,8 @@ object Ca3FaceBuilder {
             ?: throw IllegalArgumentException("The selected image could not be decoded")
         val output = template.copyOf()
         try {
-            paintEntry(output, 1, source)
-            paintEntry(output, 0, source)
+            paintEntry(output, 1, source, brightness, contrast, saturation)
+            paintEntry(output, 0, source, brightness, contrast, saturation)
             tintDigits(output, accentIndex)
         } finally {
             source.recycle()
@@ -69,7 +75,71 @@ object Ca3FaceBuilder {
         }
     }
 
-    private fun paintEntry(template: ByteArray, index: Int, source: Bitmap) {
+    /** Creates a CA3-installable liquid-glass artwork from an in-app preset. */
+    fun buildPreset(template: ByteArray, designName: String, accentIndex: Int = 0): ByteArray {
+        validateTemplate(template)
+        val bitmap = Bitmap.createBitmap(368, 448, Bitmap.Config.ARGB_8888)
+        try {
+            val canvas = Canvas(bitmap)
+            val palettes = arrayOf(
+                intArrayOf(0xFF050914.toInt(), 0xFF183A55.toInt(), 0xFF6B91A8.toInt()),
+                intArrayOf(0xFF090A18.toInt(), 0xFF33265D.toInt(), 0xFF8D6FAE.toInt()),
+                intArrayOf(0xFF061A18.toInt(), 0xFF145B56.toInt(), 0xFF8ABEB0.toInt()),
+                intArrayOf(0xFF111318.toInt(), 0xFF414B5A.toInt(), 0xFFB8C5D4.toInt()),
+                intArrayOf(0xFF180C22.toInt(), 0xFF633B73.toInt(), 0xFFD19BC8.toInt()),
+                intArrayOf(0xFF07121F.toInt(), 0xFF174D72.toInt(), 0xFF68C5D5.toInt()),
+                intArrayOf(0xFF1B1010.toInt(), 0xFF70412E.toInt(), 0xFFE1A878.toInt()),
+                intArrayOf(0xFF080E19.toInt(), 0xFF283C6A.toInt(), 0xFF8AA5E8.toInt()),
+            )
+            val palette = palettes[designName.hashCode().ushr(1) % palettes.size]
+            val base = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                shader = LinearGradient(0f, 0f, 368f, 448f, palette, null, Shader.TileMode.CLAMP)
+            }
+            canvas.drawRect(0f, 0f, 368f, 448f, base)
+            val seed = designName.hashCode().toLong().ushr(1)
+            val orbX = 75f + (seed % 210L).toFloat()
+            val orbY = 95f + ((seed / 11L) % 260L).toFloat()
+            val orb = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                shader = RadialGradient(orbX, orbY, 185f,
+                    intArrayOf(0x99FFFFFF.toInt(), 0x44A9DFFF, 0x1175AFFF, 0x00000000),
+                    floatArrayOf(0f, 0.32f, 0.68f, 1f), Shader.TileMode.CLAMP)
+            }
+            canvas.drawCircle(orbX, orbY, 185f, orb)
+            val glass = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = 0x25FFFFFF
+                style = Paint.Style.FILL
+            }
+            val left = 22f + (seed % 28L).toFloat()
+            val top = 36f + ((seed / 7L) % 44L).toFloat()
+            canvas.drawRoundRect(RectF(left, top, left + 270f, top + 150f), 42f, 42f, glass)
+            val rim = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = 0x66FFFFFF
+                style = Paint.Style.STROKE
+                strokeWidth = 2.2f
+            }
+            canvas.drawRoundRect(RectF(left + 1f, top + 1f, left + 269f, top + 149f), 42f, 42f, rim)
+            val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = 0x55FFFFFF
+                style = Paint.Style.STROKE
+                strokeWidth = 1.6f
+            }
+            val ringX = 285f - (seed % 24L).toFloat()
+            canvas.drawCircle(ringX, 345f, 82f, ring)
+            canvas.drawCircle(ringX, 345f, 104f, ring)
+            val glow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                shader = RadialGradient(95f, 375f, 115f,
+                    intArrayOf(0x5588DFFF, 0x2288DFFF, 0x00000000), null, Shader.TileMode.CLAMP)
+            }
+            canvas.drawCircle(95f, 375f, 115f, glow)
+            val png = ByteArrayOutputStream()
+            bitmap.compress(Bitmap.CompressFormat.PNG, 100, png)
+            return build(template, png.toByteArray(), accentIndex)
+        } finally {
+            bitmap.recycle()
+        }
+    }
+
+    private fun paintEntry(template: ByteArray, index: Int, source: Bitmap, brightness: Float, contrast: Float, saturation: Float) {
         val e = entry(template, index)
         require(!e.alpha) { "CA3 background slot unexpectedly has alpha" }
         val fitted = centerCrop(source, e.width, e.height)
@@ -77,7 +147,17 @@ object Ca3FaceBuilder {
         try {
             val canvas = Canvas(canvasBitmap)
             canvas.drawColor(android.graphics.Color.BLACK)
-            canvas.drawBitmap(fitted, 0f, 0f, Paint(Paint.FILTER_BITMAP_FLAG or Paint.DITHER_FLAG))
+            val b = brightness.coerceIn(0.5f, 1.5f)
+            val c = contrast.coerceIn(0.5f, 1.5f)
+            val offset = 128f * (1f - c) + (b - 1f) * 255f
+            val matrix = ColorMatrix().apply {
+                setToSaturation(saturation.coerceIn(0f, 2f))
+                postConcat(ColorMatrix(floatArrayOf(c, 0f, 0f, 0f, offset, 0f, c, 0f, 0f, offset, 0f, 0f, c, 0f, offset, 0f, 0f, 0f, 1f, 0f)))
+            }
+            val imagePaint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.DITHER_FLAG).apply {
+                colorFilter = ColorMatrixColorFilter(matrix)
+            }
+            canvas.drawBitmap(fitted, 0f, 0f, imagePaint)
             val pixels = IntArray(e.width * e.height)
             canvasBitmap.getPixels(pixels, 0, e.width, 0, 0, e.width, e.height)
             var p = e.offset

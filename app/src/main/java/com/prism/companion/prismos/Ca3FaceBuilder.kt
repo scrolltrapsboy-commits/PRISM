@@ -90,7 +90,7 @@ object Ca3FaceBuilder {
                 template[p++] = rgb565.toByte()
             }
         } finally {
-            fitted.recycle()
+            if (fitted !== source) fitted.recycle()
             canvasBitmap.recycle()
         }
     }

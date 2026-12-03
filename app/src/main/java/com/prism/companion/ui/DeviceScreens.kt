@@ -208,9 +208,18 @@ fun HealthScreen(vm: AppViewModel, nav: Nav) {
                         }
                     }
                 }
-            } else PText("No step history. The WA37V1 does not expose a documented step characteristic, so this chart stays empty rather than showing zeros.", PrismType.BodyMd, c.onSurfaceVariant)
+            } else PText("No step history has been received from this connected watch yet.", PrismType.BodyMd, c.onSurfaceVariant)
         }
-        UnavailableBanner("SpO2 and sleep are shown only if exposed and verified by the watch. Missing data is never displayed as zero.")
+        val additionalCaps = caps.filter { it.id !in setOf(CapabilityId.BATTERY, CapabilityId.HEART_RATE, CapabilityId.STEPS) }
+        if (additionalCaps.isNotEmpty()) {
+            SectionLabel("Other features on this watch")
+            GlassCard(padding = 0.dp) {
+                additionalCaps.forEachIndexed { index, cap ->
+                    if (index > 0) RowDivider()
+                    ListRow(null, cap.title, cap.note) { StatusPill("Available", Tone.Success) }
+                }
+            }
+        }
     }
 }
 

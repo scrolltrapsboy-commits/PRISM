@@ -21,7 +21,8 @@ data class AppearancePreset(
 
 data class SavedDevice(val address: String, val name: String, val lastConnected: Long)
 
-data class LogEntry(val time: Long, val level: String, val message: String)\ndata class HeartRateSample(val time: Long, val bpm: Int)
+data class LogEntry(val time: Long, val level: String, val message: String)
+data class HeartRateSample(val time: Long, val bpm: Int)
 
 /** Local-only persisted data. Nothing here is ever uploaded. */
 data class StoreData(
@@ -36,7 +37,8 @@ data class StoreData(
     val faces: List<WatchFaceDesign> = emptyList(),
     val boots: List<BootDesign> = emptyList(),
     val presets: List<AppearancePreset> = emptyList(),
-    val logs: List<LogEntry> = emptyList(),\n    val heartRateHistory: List<HeartRateSample> = emptyList(),
+    val logs: List<LogEntry> = emptyList(),
+    val heartRateHistory: List<HeartRateSample> = emptyList(),
     val settings: Map<String, String> = emptyMap(),
 ) {
     fun setting(key: String, default: String) = settings[key] ?: default
@@ -60,7 +62,10 @@ internal object Codec {
     fun devices(s: String?) = parse(s) { SavedDevice(it.getString("a"), it.getString("n"), it.getLong("t")) }
     fun devicesOut(l: List<SavedDevice>) = JSONArray(l.map { JSONObject().put("a", it.address).put("n", it.name).put("t", it.lastConnected) }).toString()
 
-    fun heartRates(s: String?) = parse(s) { HeartRateSample(it.getLong("t"), it.getInt("b")) }\n    fun heartRatesOut(l: List<HeartRateSample>) = JSONArray(l.map { JSONObject().put("t", it.time).put("b", it.bpm) }).toString()\n\n    fun logs(s: String?) = parse(s) { LogEntry(it.getLong("t"), it.getString("l"), it.getString("m")) }
+    fun heartRates(s: String?) = parse(s) { HeartRateSample(it.getLong("t"), it.getInt("b")) }
+    fun heartRatesOut(l: List<HeartRateSample>) = JSONArray(l.map { JSONObject().put("t", it.time).put("b", it.bpm) }).toString()
+
+    fun logs(s: String?) = parse(s) { LogEntry(it.getLong("t"), it.getString("l"), it.getString("m")) }
     fun logsOut(l: List<LogEntry>) = JSONArray(l.map { JSONObject().put("t", it.time).put("l", it.level).put("m", it.message) }).toString()
 
     fun map(s: String?): Map<String, String> = runCatching {

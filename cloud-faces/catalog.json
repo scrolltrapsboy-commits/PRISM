@@ -1,0 +1,103 @@
+{
+  "version": 1,
+  "source": "PRISM Cloud Gallery",
+  "updated": "2026-12-03",
+  "faces": [
+    {
+      "id": "aurora-glass",
+      "name": "Aurora Glass",
+      "category": "Liquid Glass",
+      "palette": 8,
+      "opacity": 0.52,
+      "subtitle": "Teal aurora and luminous refractions"
+    },
+    {
+      "id": "arctic-veil",
+      "name": "Arctic Veil",
+      "category": "Liquid Glass",
+      "palette": 11,
+      "opacity": 0.48,
+      "subtitle": "Icy cyan ribbons over deep midnight"
+    },
+    {
+      "id": "rose-opal",
+      "name": "Rose Opal",
+      "category": "Elegant",
+      "palette": 10,
+      "opacity": 0.56,
+      "subtitle": "Pearlescent rose and soft reflections"
+    },
+    {
+      "id": "solar-chrome",
+      "name": "Solar Chrome",
+      "category": "Elegant",
+      "palette": 13,
+      "opacity": 0.42,
+      "subtitle": "Warm champagne metallic light"
+    },
+    {
+      "id": "obsidian-flow",
+      "name": "Obsidian Flow",
+      "category": "Minimal",
+      "palette": 9,
+      "opacity": 0.38,
+      "subtitle": "Smoked black glass with silver edges"
+    },
+    {
+      "id": "violet-prism",
+      "name": "Violet Prism",
+      "category": "Liquid Glass",
+      "palette": 12,
+      "opacity": 0.55,
+      "subtitle": "Violet refracted light and soft glow"
+    },
+    {
+      "id": "ocean-depth",
+      "name": "Ocean Depth",
+      "category": "Nature",
+      "palette": 5,
+      "opacity": 0.5,
+      "subtitle": "Deep ocean blue with cyan highlights"
+    },
+    {
+      "id": "glacier",
+      "name": "Glacier",
+      "category": "Minimal",
+      "palette": 14,
+      "opacity": 0.4,
+      "subtitle": "Cool graphite and frosted silver"
+    },
+    {
+      "id": "peach-mist",
+      "name": "Peach Mist",
+      "category": "Elegant",
+      "palette": 6,
+      "opacity": 0.52,
+      "subtitle": "Warm amber glass with peach light"
+    },
+    {
+      "id": "royal-blue",
+      "name": "Royal Blue",
+      "category": "Classic",
+      "palette": 7,
+      "opacity": 0.45,
+      "subtitle": "Sapphire gradients and clean rings"
+    },
+    {
+      "id": "mint-crystal",
+      "name": "Mint Crystal",
+      "category": "Nature",
+      "palette": 2,
+      "opacity": 0.55,
+      "subtitle": "Mint crystal layers and soft green glow"
+    },
+    {
+      "id": "lunar-ice",
+      "name": "Lunar Ice",
+      "category": "Space",
+      "palette": 3,
+      "opacity": 0.42,
+      "subtitle": "Moonlit steel and pale blue glass"
+    }
+  ]
+}

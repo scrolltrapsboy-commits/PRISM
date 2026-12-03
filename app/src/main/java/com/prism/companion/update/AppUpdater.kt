@@ -25,7 +25,7 @@ object AppUpdater {
     private const val RELEASE_API = "https://api.github.com/repos/scrolltrapsboy-commits/PRISM/releases/latest"
     private const val MAX_APK_BYTES = 100L * 1024L * 1024L
 
-    suspend fun checkLatest(): AppUpdateInfo? = withContext(Dispatchers.IO) {
+    suspend fun checkLatest(activity: Activity): AppUpdateInfo? = withContext(Dispatchers.IO) {
         val connection = (URL(RELEASE_API).openConnection() as HttpURLConnection).apply {
             connectTimeout = 12_000
             readTimeout = 12_000
@@ -47,7 +47,7 @@ object AppUpdater {
                 }
             }
             val url = apkUrl ?: return@withContext null
-            val current = currentVersionName()
+            val current = activity.packageManager.getPackageInfo(activity.packageName, 0).versionName ?: "1.0.0"
             if (!isNewer(tag, current)) return@withContext null
             AppUpdateInfo(tag, release.optString("body"), url)
         } finally {
@@ -106,15 +106,6 @@ object AppUpdater {
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         activity.startActivity(intent)
-    }
-
-    private fun currentVersionName(): String {
-        val info = try {
-            val app = AppUpdater::class.java
-            app // keep this method free of Activity references
-            null
-        } catch (_: Exception) { null }
-        return info?.versionName ?: "1.0.0"
     }
 
     private fun isNewer(candidate: String, current: String): Boolean {

@@ -35,6 +35,7 @@ fun PrismNavGraph(vm: AppViewModel, modifier: Modifier = Modifier) {
         composable(Routes.WATCH_SETTINGS) { WatchSettingsScreen(vm, nav) }
         composable(Routes.NOTIFICATIONS) { NotificationsScreen(vm, nav) }
         composable(Routes.HEALTH) { HealthScreen(vm, nav) }
+        composable(Routes.CALLING) { PhoneCallingScreen(nav) }
         composable(Routes.SPORTS) { SportsScreen(vm, nav) }
         composable(Routes.SYNC) { SyncScreen(vm, nav) }
         composable(Routes.DEVICE_INFO) { DeviceInfoScreen(vm, nav) }

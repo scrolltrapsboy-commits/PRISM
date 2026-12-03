@@ -281,9 +281,10 @@ fun SyncScreen(vm: AppViewModel, nav: Nav) {
 fun DeviceInfoScreen(vm: AppViewModel, nav: Nav) {
     val c = Prism.colors
     val s by vm.bleState.collectAsStateWithLifecycle()
+    val prismVerified = s.protocolReady && s.profile == DeviceProfile.KAHA_WA37V1_CANDIDATE
     val d by vm.data.collectAsStateWithLifecycle()
     val nr = "Not reported"
-    PrismScreen("Device Information", nav, route = Routes.DEVICE_INFO, showBack = false, subtitle = s.name ?: if (d.demoMode) "Demo device" else "No watch connected") {
+    PrismScreen("Device Information", nav, route = Routes.DEVICE_INFO, showBack = false, showPrismStudio = prismVerified, subtitle = s.name ?: if (d.demoMode) "Demo device" else "No watch connected") {
         if (d.demoMode) UnavailableBanner("Demo mode: the device is simulated and no fields are read from hardware.")
         GlassCard {
             InfoRow("Watch model", s.info.model ?: nr)

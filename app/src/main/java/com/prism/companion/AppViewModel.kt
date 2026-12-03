@@ -100,6 +100,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun startLiveSteps() = ble.startLiveSteps()
     fun stopLiveSteps() = ble.stopLiveSteps()
     fun sendTestNotification() = ble.sendTestNotification()
+    fun uploadWatchFaceFile(bytes: ByteArray) = ble.uploadWatchFaceFile(bytes)
     fun forgetWatch() {
         ble.disconnect()
         viewModelScope.launch { store.clearDevices() }

@@ -40,6 +40,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val capabilities: StateFlow<List<Capability>> =
         ble.state.map { CapabilityEngine.evaluate(it.observed) }
             .stateIn(viewModelScope, SharingStarted.Eagerly, CapabilityEngine.evaluate(BleState().observed))
+    /** Connected-device dashboard: only capabilities verified or exposed by this watch. */
+    val dashboardCapabilities: StateFlow<List<Capability>> =
+        ble.state.map { CapabilityEngine.dashboard(it.observed) }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     // Shared editing drafts
     var faceDraft by mutableStateOf(WatchFaceDesign(newId(), "Pure Glass Digital", "Digital", 0, true))

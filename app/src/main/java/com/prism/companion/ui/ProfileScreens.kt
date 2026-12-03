@@ -13,6 +13,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.prism.companion.AppViewModel
+import com.prism.companion.capabilities.DeviceProfile
 import com.prism.companion.designsystem.*
 import com.prism.companion.navigation.Nav
 import com.prism.companion.navigation.Routes
@@ -71,6 +72,8 @@ fun SavedScreen(vm: AppViewModel, nav: Nav) {
 @Composable
 fun ProfileScreen(vm: AppViewModel, nav: Nav) {
     val c = Prism.colors
+    val s by vm.bleState.collectAsStateWithLifecycle()
+    val prismVerified = s.protocolReady && s.profile == DeviceProfile.KAHA_WA37V1_CANDIDATE
     val d by vm.data.collectAsStateWithLifecycle()
     var editName by remember { mutableStateOf(false) }
     var nameDraft by remember { mutableStateOf("") }
@@ -97,8 +100,10 @@ fun ProfileScreen(vm: AppViewModel, nav: Nav) {
             }
         }
         GlassCard(padding = 0.dp) {
-            ListRow(PIcon.Screen, "PRISM OS watch UI prototype", "Preview of the six watch-side designs", onClick = { nav.go(Routes.WATCH_UI) }); RowDivider()
-            ListRow(PIcon.Info, "About PRISM Companion", "Companion for the WA37V1 · independent project"); RowDivider()
+            if (prismVerified) {
+                ListRow(PIcon.Screen, "PRISM OS watch UI prototype", "Preview of the six watch-side designs", onClick = { nav.go(Routes.WATCH_UI) }); RowDivider()
+            }
+            ListRow(PIcon.Info, "About PRISM Companion", "Companion for supported BLE watches · independent project"); RowDivider()
             ListRow(PIcon.Diagnostics, "Support & diagnostics", onClick = { nav.go(Routes.DIAGNOSTICS) })
         }
     }

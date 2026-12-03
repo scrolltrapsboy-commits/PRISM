@@ -151,7 +151,7 @@ object Ca3FaceBuilder {
             val c = contrast.coerceIn(0.5f, 1.5f)
             val offset = 128f * (1f - c) + (b - 1f) * 255f
             val matrix = ColorMatrix().apply {
-                setToSaturation(saturation.coerceIn(0f, 2f))
+                setSaturation(saturation.coerceIn(0f, 2f))
                 postConcat(ColorMatrix(floatArrayOf(c, 0f, 0f, 0f, offset, 0f, c, 0f, 0f, offset, 0f, 0f, c, 0f, offset, 0f, 0f, 0f, 1f, 0f)))
             }
             val imagePaint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.DITHER_FLAG).apply {

@@ -16,7 +16,9 @@ The supplied `boAtCrest.apk` was inspected locally. Confirmed relevant resources
 - `res/raw/ca3_diy_01.bin` and `res/raw/ca3_diy_02.bin`: CA3 custom-face templates.
 - `assets/cricket_bg_ca3.bmp` and `assets/football_ca3.bmp`: WA37V1-sized cricket and football face artwork.
 - `res/raw/config.json`: a mixed-device face configuration list. It includes several different screen sizes/projects, so it must not be treated as a WA37V1 protocol definition.
-- `res/raw/gym_workout_type.json`: a small strength-exercise list (shoulder/chest/back/arms); it is not the complete 700+ sports-mode catalogue.
+- `assets/chrome_iris_activities.json`: 119 activity-name/session-type entries for a Chrome Iris device family. This is a multi-device reference catalogue, not evidence that WA37V1 supports these activities or session commands.
+- `res/raw/gym_workout_type.json`: 20 strength-exercise entries (shoulder/chest/back/biceps/triceps); it is not the complete 700+ sports-mode catalogue.
+- `assets/ActionIntents.json`: manufacturer-specific Android autostart and power-management intent hints. They are not safe, universal background-service APIs.
 - APK strings show multiple unrelated device protocol families and API handlers. The presence of a command name in the APK does not prove that the command applies to WA37V1.
 
 No third-party account credentials, tokens, signing keys, or private user data are copied into PRISM.
@@ -40,7 +42,7 @@ No third-party account credentials, tokens, signing keys, or private user data a
 | App notifications | Existing user-authorized notification listener | Per-app delivery validation |
 | Weather | City weather lookup in PRISM | Automatic location/weather push protocol to watch remains unverified |
 | Live cricket / football scores | Public-feed score cards in PRISM | Native watch score page/push protocol remains unverified |
-| Activity mode catalogue | 21 documented examples shown in PRISM | Start/stop workout commands and full 700+ catalogue are not verified |
+| Activity mode catalogue | 119 boAt Crest activity names shown in PRISM on the parity branch | The catalogue belongs to another device family; WA37V1 start/stop commands and workout history remain unverified |
 | Workout history and activity records | Not implemented for real watch data | WA37V1 workout-history transfer protocol |
 | SpO2 | Not implemented | Verified WA37V1 measurement/data protocol |
 | Sleep stages / sleep score | Not implemented | Verified sleep-history protocol |
@@ -60,14 +62,14 @@ No third-party account credentials, tokens, signing keys, or private user data a
 
 - Phone & Calling screen: opens Android's dialer, lets the user choose a phone contact, opens call history, and guides pairing the watch's separate Classic Bluetooth HFP connection.
 - Phone music panel: active media-session title/artist, previous, play/pause, next, volume up and volume down.
-- Sports & Activity: displays 21 examples documented in the Ultima Prism manual and marks them honestly as not yet mapped to a watch command.
+- Sports & Activity: displays the 119 activity names extracted from `assets/chrome_iris_activities.json`, with search. Every entry remains labelled as catalogue/reference data; no workout command is sent.
 - Existing PRISM face studio, cloud recipe gallery, weather, live sports feeds, notifications, BLE connection, battery, heart rate, steps and diagnostics remain in place.
 
 ## Why some Crest functions cannot be copied directly
 
 The boAt Crest APK supports many watch families and multiple protocol stacks. A string or class in that APK may belong to another model. Sending an unverified command to the WA37V1 can cause a failed transfer or device malfunction. PRISM therefore does not guess commands for calls, SpO2, sleep, alarms, camera, QR, reminders or firmware updates.
 
-The official Ultima Prism guide documents the features and the separate Bluetooth calling pairing flow. The manual's 700+ sports figure is not a complete machine-readable list in the supplied APK: its `gym_workout_type.json` is only a short gym-exercise list.
+The official Ultima Prism guide documents the features and separate Bluetooth calling pairing flow. The APK's 119-item `chrome_iris_activities.json` and 20-item `gym_workout_type.json` are resource data for different contexts and do not provide the WA37V1's command mapping or complete 700+ activity catalogue.
 
 ## References
 

@@ -123,9 +123,6 @@ fun FaceStudioScreen(vm: AppViewModel, nav: Nav) {
     val prismVerified = s.protocolReady && s.profile == DeviceProfile.KAHA_WA37V1_CANDIDATE
     val canApply = caps.firstOrNull { it.id == CapabilityId.WATCH_FACE_TRANSFER }?.usable == true
     val context = LocalContext.current
-    var photoBrightness by remember { mutableFloatStateOf(1f) }
-    var photoContrast by remember { mutableFloatStateOf(1f) }
-    var photoSaturation by remember { mutableFloatStateOf(1f) }
     var selectedPhotoBytes by remember { mutableStateOf<ByteArray?>(null) }
     val photoPreviewBitmap = remember(selectedPhotoBytes) {
         selectedPhotoBytes?.let { bytes ->
@@ -217,10 +214,14 @@ fun FaceStudioScreen(vm: AppViewModel, nav: Nav) {
                     Box(Modifier.size(30.dp).clip(CircleShape).background(col).border(if (f.accent == i) 3.dp else 1.dp, if (f.accent == i) c.primary else c.outlineVariant, CircleShape).clickable { vm.faceDraft = f.copy(accent = i) })
                 }
             }
-            SectionLabel("Photo tuning · applied to the installed face")
-            LabeledSlider("Brightness", "${(photoBrightness * 100).toInt()}%", photoBrightness, 0.5f..1.5f) { photoBrightness = it }
-            LabeledSlider("Contrast", "${(photoContrast * 100).toInt()}%", photoContrast, 0.5f..1.5f) { photoContrast = it }
-            LabeledSlider("Saturation", "${(photoSaturation * 100).toInt()}%", photoSaturation, 0f..2f) { photoSaturation = it }
+            SectionLabel("Photo effects · applied to the installed face")
+            LabeledSlider("Brightness", "${(f.imageBrightness * 100).toInt()}%", f.imageBrightness, 0.5f..1.5f) { vm.faceDraft = f.copy(imageBrightness = it) }
+            LabeledSlider("Contrast", "${(f.imageContrast * 100).toInt()}%", f.imageContrast, 0.5f..1.5f) { vm.faceDraft = f.copy(imageContrast = it) }
+            LabeledSlider("Saturation", "${(f.imageSaturation * 100).toInt()}%", f.imageSaturation, 0f..2f) { vm.faceDraft = f.copy(imageSaturation = it) }
+            LabeledSlider("Image zoom", "${(f.imageZoom * 100).toInt()}%", f.imageZoom, 1f..2.5f) { vm.faceDraft = f.copy(imageZoom = it) }
+            LabeledSlider("Image position · horizontal", "${(f.imageOffsetX * 100).toInt()}%", f.imageOffsetX, -1f..1f) { vm.faceDraft = f.copy(imageOffsetX = it) }
+            LabeledSlider("Image position · vertical", "${(f.imageOffsetY * 100).toInt()}%", f.imageOffsetY, -1f..1f) { vm.faceDraft = f.copy(imageOffsetY = it) }
+            LabeledSlider("Liquid Glass overlay", "${(f.glassOpacity * 100).toInt()}%", f.glassOpacity, 0.05f..0.85f) { vm.faceDraft = f.copy(glassOpacity = it) }
             PrismTextField(f.name, { vm.faceDraft = f.copy(name = it.take(32)) }, "Design name")
         }
         GlassCard {
@@ -238,7 +239,7 @@ fun FaceStudioScreen(vm: AppViewModel, nav: Nav) {
             PrismButton("Create from photo", { imagePicker.launch(arrayOf("image/*")) }, Modifier.weight(1f), icon = PIcon.Sync, enabled = canApply && vm.ca3TemplateImported)
         }
         PrismButton("Install selected photo face", {
-            selectedPhotoBytes?.let { vm.createAndUploadFace(it, photoBrightness, photoContrast, photoSaturation) }
+            selectedPhotoBytes?.let { vm.createAndUploadFace(it, f.imageBrightness, f.imageContrast, f.imageSaturation) }
             Toast.makeText(context, "Building and transferring your custom CA3 photo face. Check Diagnostics.", Toast.LENGTH_LONG).show()
         }, enabled = canApply && vm.ca3TemplateImported && selectedPhotoBytes != null, icon = PIcon.Watch)
         PrismButton("Install selected Liquid Glass face", { vm.createAndUploadPresetFace(); Toast.makeText(context, "Generating and transferring selected CA3 face. Check Diagnostics.", Toast.LENGTH_LONG).show() }, enabled = canApply && vm.ca3TemplateImported, icon = PIcon.Watch)

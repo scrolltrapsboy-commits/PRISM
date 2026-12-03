@@ -103,8 +103,6 @@ fun BootAnimationPreview(d: BootDesign, playKey: Int, playing: Boolean, bezel: D
 }
 
 @Composable
-
-@Composable
 fun LiveWatchFacePreview(design: WatchFaceDesign, heartRateText: String, batteryText: String, bezel: Dp, backgroundBitmap: Bitmap? = null) {
     var now by remember { mutableStateOf(Date()) }
     LaunchedEffect(design.showSeconds) {
@@ -116,6 +114,7 @@ fun LiveWatchFacePreview(design: WatchFaceDesign, heartRateText: String, battery
     WatchFacePreview(design, now, heartRateText, batteryText, bezel, backgroundBitmap = backgroundBitmap)
 }
 
+@Composable
 fun WatchFacePreview(f: WatchFaceDesign, now: Date, hrText: String, batteryText: String, bezel: Dp, modifier: Modifier = Modifier, backgroundBitmap: Bitmap? = null) {
     val c = Prism.colors
     val bg = when (f.background) {

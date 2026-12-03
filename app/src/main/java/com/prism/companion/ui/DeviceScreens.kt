@@ -263,22 +263,35 @@ fun HealthScreen(vm: AppViewModel, nav: Nav) {
 fun SportsScreen(vm: AppViewModel, nav: Nav) {
     val c = Prism.colors
     val d by vm.data.collectAsStateWithLifecycle()
-    PrismScreen("Sports & Activity", nav, subtitle = "WA37V1 modes") {
-        SectionLabel("Device modes")
+    val activities = listOf(
+        "Walking", "Treadmill", "Running", "Badminton", "Football", "Basketball",
+        "Tennis", "Yoga", "Dancing", "Cycling", "Indoor Cycling", "Cricket",
+        "Boxing", "Karate", "Table Tennis", "Pilates", "Skipping", "Hiking",
+        "Hockey", "Kabaddi", "Bowling"
+    )
+    PrismScreen("Sports & Activity", nav, subtitle = "Ultima Prism activity catalogue") {
+        GlassCard {
+            PText("Activity modes", PrismType.TitleMd)
+            PText("The Ultima Prism manual lists 700+ activity modes and names the examples below. PRISM shows the documented activity choices, but starting a workout and reading its record still require a verified WA37V1 sport-command mapping.", PrismType.BodyMd, c.onSurfaceVariant)
+            PText("21 documented examples", PrismType.LabelSm, c.primary)
+        }
+        SectionLabel("Available activity names")
         GlassCard(padding = 0.dp) {
-            listOf(PIcon.Walk to "Walking", PIcon.Run to "Running", PIcon.Bike to "Cycling", PIcon.Hike to "Hiking").forEachIndexed { i, (ic, n) ->
+            activities.forEachIndexed { i, activity ->
                 if (i > 0) RowDivider()
-                ListRow(ic, n, "Mode support not verified") { StatusPill("Unverified") }
+                ListRow(null, activity, "Watch command not yet verified") { StatusPill("Not mapped") }
             }
         }
-        SectionLabel("Recent activities")
+        SectionLabel("Workout history")
         if (d.demoMode) {
             GlassCard(padding = 0.dp) {
                 ListRow(PIcon.Walk, "Morning outdoor walk · demo", "07:15 · 34 min · 148 kcal · 112 bpm avg"); RowDivider()
                 ListRow(PIcon.Run, "Evening run · demo", "28 min · 245 kcal"); RowDivider()
                 ListRow(PIcon.Bike, "Outdoor cycling · demo", "45 min · 380 kcal · 134 bpm avg")
             }
-        } else GlassCard { PText("No activities to show. Workout history can't be read from this watch yet, so nothing is invented here.", PrismType.BodyMd, c.onSurfaceVariant) }
+        } else GlassCard {
+            PText("No workout records received. The Crest manual says activity records appear after syncing; PRISM still needs the WA37V1 workout-history protocol before it can import real sessions.", PrismType.BodyMd, c.onSurfaceVariant)
+        }
     }
 }
 

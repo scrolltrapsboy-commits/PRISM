@@ -36,6 +36,7 @@ import com.prism.companion.storage.AppearancePreset
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
 
 // 6 ─────────────────────────────────────────────────── Home dashboard
 @Composable

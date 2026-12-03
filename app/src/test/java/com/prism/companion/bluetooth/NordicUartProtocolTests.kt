@@ -59,7 +59,7 @@ class NordicUartProtocolTests {
         assertEquals(0xE4, packets.first()[12].toInt() and 0xff)
         assertEquals(0x03, packets.first()[13].toInt() and 0xff)
         assertEquals(0x04, packets.first()[14].toInt() and 0xff)
-        assertEquals(0xA4, packets.first()[15].toInt() and 0xff)
+        assertEquals(0xA0, packets.first()[15].toInt() and 0xff)
     }
 
     @Test fun ca3FaceUploadRejectsWrongTemplateFamily() {

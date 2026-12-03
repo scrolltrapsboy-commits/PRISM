@@ -32,6 +32,7 @@ data class Observed(
     val services: Set<UUID> = emptySet(),
     val batteryRead: Boolean = false,
     val heartRateSeen: Boolean = false,
+    val stepsSeen: Boolean = false,
     val deviceInfoRead: Boolean = false,
     val protocolHandshake: Boolean = false,
 )
@@ -76,7 +77,7 @@ object CapabilityEngine {
                 },
                 if (o.protocolHandshake) "WA37V1 command handshake acknowledged." else "Service detected; complete the documented command handshake to verify."
             ),
-            Capability(CapabilityId.STEPS, "Steps", unknownData, "No documented characteristic."),
+            Capability(CapabilityId.STEPS, "Steps", if (o.stepsSeen) SupportLevel.VERIFIED else unknownData, if (o.stepsSeen) "Live step data received from the connected watch." else "No verified step data received."),
             Capability(CapabilityId.SLEEP, "Sleep", unknownData, "No documented characteristic."),
             Capability(CapabilityId.SPO2, "SpO2", unknownData, "Shown only if exposed and verified."),
             Capability(CapabilityId.NOTIFICATION_MIRROR, "Notification delivery to watch", if (o.protocolHandshake) SupportLevel.AVAILABLE else if (o.servicesDiscovered) SupportLevel.UNSUPPORTED else SupportLevel.UNKNOWN, if (o.protocolHandshake) "WA37V1 notification command is available; Android notification access must be granted by the user." else "Requires a verified WA37V1 command handshake."),

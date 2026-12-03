@@ -129,7 +129,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (imageBytes.isEmpty() || imageBytes.size > 15 * 1024 * 1024) return log("ERROR", "Choose an image smaller than 15 MB")
         val accent = faceDraft.accent
         viewModelScope.launch(Dispatchers.Default) {
-            runCatching { Ca3FaceBuilder.build(ca3TemplateFile.readBytes(), imageBytes, accent, brightness, contrast, saturation) }
+            runCatching { Ca3FaceBuilder.build(ca3TemplateFile.readBytes(), imageBytes, accent, brightness, contrast, saturation, faceDraft.imageZoom, faceDraft.imageOffsetX, faceDraft.imageOffsetY) }
                 .onSuccess { bytes -> withContext(Dispatchers.Main) { uploadWatchFaceFile(bytes) } }
                 .onFailure { log("ERROR", "Could not build custom face: ${it.message}") }
         }
@@ -139,7 +139,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val name = faceDraft.name.ifBlank { "Liquid Glass" }
         val accent = faceDraft.accent
         viewModelScope.launch(Dispatchers.Default) {
-            runCatching { Ca3FaceBuilder.buildPreset(ca3TemplateFile.readBytes(), name, accent) }
+            runCatching { Ca3FaceBuilder.buildPreset(ca3TemplateFile.readBytes(), name, accent, faceDraft.background.coerceIn(0, 7), faceDraft.glassOpacity) }
                 .onSuccess { bytes -> withContext(Dispatchers.Main) { uploadWatchFaceFile(bytes) } }
                 .onFailure { log("ERROR", "Could not generate CA3 face: ${it.message}") }
         }

@@ -29,6 +29,7 @@ import java.io.File
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.util.zip.ZipFile
+import java.util.zip.GZIPInputStream
 
 class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val application = app
@@ -55,11 +56,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var bootDraft by mutableStateOf(defaultBoot())
     var bootPlayKey by mutableStateOf(0)
     private val ca3TemplateFile = File(app.filesDir, "ca3_diy_01.bin")
-    var ca3TemplateImported by mutableStateOf(ca3TemplateFile.isFile)
+    var ca3TemplateImported by mutableStateOf(false)
 
     init {
         BleCommandBridge.manager = ble
         ble.refreshAdapter()
+        ensureBundledCa3Template()
         // Save only real connected-watch samples, throttled by the store to one per minute.
         viewModelScope.launch {
             ble.state.mapNotNull { state ->
@@ -75,6 +77,43 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 if (link == LinkState.CONNECTED && addr != null) {
                     store.upsertDevice(SavedDevice(addr, ble.state.value.name ?: "BLE device", System.currentTimeMillis()))
                     log("INFO", "Connected to ${ble.state.value.name ?: addr}")
+                }
+            }
+        }
+    }
+
+    /**
+     * PRISM ships the official WA37V1 CA3 template in assets. It is unpacked and
+     * validated automatically on first launch; users never need to find boAt Crest
+     * or import a template manually. A valid user-imported template is preserved.
+     */
+    private fun ensureBundledCa3Template() {
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                val existingIsValid = ca3TemplateFile.isFile && runCatching {
+                    Ca3FaceBuilder.validateTemplate(ca3TemplateFile.readBytes())
+                }.isSuccess
+                if (!existingIsValid) {
+                    val bundledBytes = application.assets.open("ca3_diy_01.bin.gz").use { compressed ->
+                        GZIPInputStream(compressed).use { it.readBytes() }
+                    }
+                    Ca3FaceBuilder.validateTemplate(bundledBytes)
+                    val tempFile = File(application.filesDir, "ca3_diy_01.bin.tmp")
+                    tempFile.writeBytes(bundledBytes)
+                    if (ca3TemplateFile.exists()) ca3TemplateFile.delete()
+                    check(tempFile.renameTo(ca3TemplateFile)) {
+                        "Could not install the built-in CA3 template"
+                    }
+                }
+                Ca3FaceBuilder.validateTemplate(ca3TemplateFile.readBytes())
+                withContext(Dispatchers.Main) {
+                    ca3TemplateImported = true
+                    log("INFO", "Built-in official WA37V1 CA3 template is ready")
+                }
+            } catch (error: Exception) {
+                withContext(Dispatchers.Main) {
+                    ca3TemplateImported = false
+                    log("ERROR", "Built-in CA3 template could not be prepared: ${error.message}")
                 }
             }
         }
@@ -207,7 +246,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val name = draft.name.ifBlank { "Liquid Glass" }
         val accent = draft.accent
         viewModelScope.launch(Dispatchers.Default) {
-            runCatching { Ca3FaceBuilder.buildPreset(ca3TemplateFile.readBytes(), name, accent, draft.background.coerceIn(0, 7), draft.glassOpacity) }
+            runCatching { Ca3FaceBuilder.buildPreset(ca3TemplateFile.readBytes(), name, accent, draft.background.coerceIn(0, 15), draft.glassOpacity) }
                 .onSuccess { bytes -> withContext(Dispatchers.Main) { uploadWatchFaceFile(bytes) } }
                 .onFailure { log("ERROR", "Could not generate CA3 face: ${it.message}") }
         }

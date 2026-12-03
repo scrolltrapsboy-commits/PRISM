@@ -5,6 +5,8 @@ import java.util.UUID
 
 enum class CapabilityId {
     BATTERY, HEART_RATE, DEVICE_INFO, NORDIC_UART, STEPS, SLEEP, SPO2,
+    BODY_TEMPERATURE, BLOOD_PRESSURE, FITNESS_ACTIVITY, RUNNING_CADENCE,
+    CYCLING_ACTIVITY, LOCATION_NAVIGATION, WEIGHT,
     NOTIFICATION_MIRROR, WATCH_FACE_TRANSFER, BOOT_ANIMATION_TRANSFER, FIRMWARE_UPDATE, PRISM_OS_HANDSHAKE
 }
 
@@ -79,7 +81,14 @@ object CapabilityEngine {
             ),
             Capability(CapabilityId.STEPS, "Steps", if (o.stepsSeen) SupportLevel.VERIFIED else unknownData, if (o.stepsSeen) "Live step data received from the connected watch." else "No verified step data received."),
             Capability(CapabilityId.SLEEP, "Sleep", unknownData, "No documented characteristic."),
-            Capability(CapabilityId.SPO2, "SpO2", unknownData, "Shown only if exposed and verified."),
+            std(CapabilityId.SPO2, "SpO2", Uuids.PULSE_OXIMETER_SERVICE, false),
+            std(CapabilityId.BODY_TEMPERATURE, "Body temperature", Uuids.HEALTH_THERMOMETER_SERVICE, false),
+            std(CapabilityId.BLOOD_PRESSURE, "Blood pressure", Uuids.BLOOD_PRESSURE_SERVICE, false),
+            std(CapabilityId.FITNESS_ACTIVITY, "Fitness machine data", Uuids.FITNESS_MACHINE_SERVICE, false),
+            std(CapabilityId.RUNNING_CADENCE, "Running cadence", Uuids.RUNNING_SPEED_CADENCE_SERVICE, false),
+            std(CapabilityId.CYCLING_ACTIVITY, "Cycling data", Uuids.CYCLING_SPEED_CADENCE_SERVICE, false),
+            std(CapabilityId.LOCATION_NAVIGATION, "Location and navigation", Uuids.LOCATION_NAVIGATION_SERVICE, false),
+            std(CapabilityId.WEIGHT, "Weight scale", Uuids.WEIGHT_SCALE_SERVICE, false),
             Capability(CapabilityId.NOTIFICATION_MIRROR, "Notification delivery to watch", if (o.protocolHandshake) SupportLevel.AVAILABLE else if (o.servicesDiscovered) SupportLevel.UNSUPPORTED else SupportLevel.UNKNOWN, if (o.protocolHandshake) "WA37V1 notification command is available; Android notification access must be granted by the user." else "Requires a verified WA37V1 command handshake."),
             Capability(CapabilityId.WATCH_FACE_TRANSFER, "Watch-face file transfer", if (o.protocolHandshake) SupportLevel.AVAILABLE else if (o.servicesDiscovered) SupportLevel.UNSUPPORTED else SupportLevel.UNKNOWN, if (o.protocolHandshake) "WA37V1 command channel acknowledged; accepts validated CA3 face files using 02 8E." else "Requires a verified WA37V1 Nordic UART handshake."),
             Capability(CapabilityId.BOOT_ANIMATION_TRANSFER, "Boot-animation transfer", SupportLevel.UNSUPPORTED, NO_PROTOCOL),

@@ -4,6 +4,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import android.widget.Toast
 import android.content.Intent
+import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.background
@@ -125,6 +126,22 @@ fun FaceStudioScreen(vm: AppViewModel, nav: Nav) {
     var photoBrightness by remember { mutableFloatStateOf(1f) }
     var photoContrast by remember { mutableFloatStateOf(1f) }
     var photoSaturation by remember { mutableFloatStateOf(1f) }
+    var selectedPhotoBytes by remember { mutableStateOf<ByteArray?>(null) }
+    val photoPreviewBitmap = remember(selectedPhotoBytes) {
+        selectedPhotoBytes?.let { bytes ->
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+            var sample = 1
+            while (bounds.outWidth / sample > 736 || bounds.outHeight / sample > 896) sample *= 2
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply {
+                inSampleSize = sample
+                inPreferredConfig = android.graphics.Bitmap.Config.ARGB_8888
+            })
+        }
+    }
+    DisposableEffect(photoPreviewBitmap) {
+        onDispose { photoPreviewBitmap?.recycle() }
+    }
     val faceFilePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             val bytes = runCatching { context.contentResolver.openInputStream(uri)?.use { it.readBytes() } }.getOrNull()
@@ -144,10 +161,10 @@ fun FaceStudioScreen(vm: AppViewModel, nav: Nav) {
     val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             val bytes = runCatching { context.contentResolver.openInputStream(uri)?.use { it.readBytes() } }.getOrNull()
-            if (bytes != null) {
-                vm.createAndUploadFace(bytes, photoBrightness, photoContrast, photoSaturation)
-                Toast.makeText(context, "Building your CA3 face and starting watch transfer. Check Diagnostics for progress.", Toast.LENGTH_LONG).show()
-            } else Toast.makeText(context, "Could not read the selected image.", Toast.LENGTH_LONG).show()
+            if (bytes != null && bytes.size <= 15 * 1024 * 1024) {
+                selectedPhotoBytes = bytes
+                Toast.makeText(context, "Photo loaded. Adjust the image controls, then tap Install selected photo face.", Toast.LENGTH_LONG).show()
+            } else Toast.makeText(context, if (bytes == null) "Could not read the selected image." else "Choose an image smaller than 15 MB.", Toast.LENGTH_LONG).show()
         }
     }
     PrismScreen("Watch Face Studio", nav, route = Routes.FACE_STUDIO, showBack = false, showPrismStudio = prismVerified, trailing = { RoundIconButton(PIcon.Bookmark, "Library", { nav.go(Routes.SAVED) }) }) {
@@ -161,7 +178,7 @@ fun FaceStudioScreen(vm: AppViewModel, nav: Nav) {
                     .clip(PrismShapes.Lg)
                     .background(Color.White)
             ) {
-                WatchFacePreview(f, now, vm.heartRate(s, d).text("bpm", "— bpm"), vm.battery(s, d).text("%", "—"), 240.dp)
+                WatchFacePreview(f, now, vm.heartRate(s, d).text("bpm", "— bpm"), vm.battery(s, d).text("%", "—"), 240.dp, backgroundBitmap = photoPreviewBitmap)
             }
         }
         PText("On-phone preview using the phone clock.", PrismType.LabelSm, c.onSurfaceVariant, align = TextAlign.Center, modifier = Modifier.fillMaxWidth())
@@ -220,6 +237,10 @@ fun FaceStudioScreen(vm: AppViewModel, nav: Nav) {
             PrismButton("Save Favourite", { vm.saveFace(true) }, Modifier.weight(1f), icon = PIcon.Heart, kind = ButtonKind.Secondary)
             PrismButton("Create from photo", { imagePicker.launch(arrayOf("image/*")) }, Modifier.weight(1f), icon = PIcon.Sync, enabled = canApply && vm.ca3TemplateImported)
         }
+        PrismButton("Install selected photo face", {
+            selectedPhotoBytes?.let { vm.createAndUploadFace(it, photoBrightness, photoContrast, photoSaturation) }
+            Toast.makeText(context, "Building and transferring your custom CA3 photo face. Check Diagnostics.", Toast.LENGTH_LONG).show()
+        }, enabled = canApply && vm.ca3TemplateImported && selectedPhotoBytes != null, icon = PIcon.Watch)
         PrismButton("Install selected Liquid Glass face", { vm.createAndUploadPresetFace(); Toast.makeText(context, "Generating and transferring selected CA3 face. Check Diagnostics.", Toast.LENGTH_LONG).show() }, enabled = canApply && vm.ca3TemplateImported, icon = PIcon.Watch)
         PrismButton("Install existing CA3 .bin", { faceFilePicker.launch(arrayOf("application/octet-stream", "application/x-binary", "*/*")) }, enabled = canApply, kind = ButtonKind.Secondary)
     }

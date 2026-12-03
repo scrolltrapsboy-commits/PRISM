@@ -161,6 +161,7 @@ fun NotificationsScreen(vm: AppViewModel, nav: Nav) {
 @Composable
 fun HealthScreen(vm: AppViewModel, nav: Nav) {
     val c = Prism.colors
+    val context = LocalContext.current
     val s by vm.bleState.collectAsStateWithLifecycle()
     val d by vm.data.collectAsStateWithLifecycle()
     val caps by vm.dashboardCapabilities.collectAsStateWithLifecycle()
@@ -248,6 +249,10 @@ fun HealthScreen(vm: AppViewModel, nav: Nav) {
                 PrismButton("Previous", { MusicSessionBridge.previous() }, Modifier.weight(1f), kind = ButtonKind.Secondary, enabled = music.available)
                 PrismButton(if (music.playing) "Pause" else "Play", { MusicSessionBridge.playPause() }, Modifier.weight(1f), enabled = music.available)
                 PrismButton("Next", { MusicSessionBridge.next() }, Modifier.weight(1f), kind = ButtonKind.Secondary, enabled = music.available)
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.Sm)) {
+                PrismButton("Volume −", { MusicSessionBridge.volumeDown(context) }, Modifier.weight(1f), kind = ButtonKind.Secondary)
+                PrismButton("Volume +", { MusicSessionBridge.volumeUp(context) }, Modifier.weight(1f), kind = ButtonKind.Secondary)
             }
         }
     }

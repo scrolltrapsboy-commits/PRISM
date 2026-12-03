@@ -77,24 +77,24 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     // ----- telemetry (device data only, demo clearly separated)
     fun battery(s: BleState, d: StoreData): Reading = when {
-        d.demoMode -> Reading(DemoData.BATTERY, Source.DEMO)
         s.battery != null && s.isConnected -> Reading(s.battery, Source.DEVICE)
+        d.demoMode && !s.isConnected -> Reading(DemoData.BATTERY, Source.DEMO)
         else -> Reading(null, Source.NONE)
     }
     fun heartRate(s: BleState, d: StoreData): Reading = when {
-        d.demoMode -> Reading(DemoData.HEART_RATE, Source.DEMO)
         s.heartRate != null && s.isConnected -> Reading(s.heartRate, Source.DEVICE)
+        d.demoMode && !s.isConnected -> Reading(DemoData.HEART_RATE, Source.DEMO)
         else -> Reading(null, Source.NONE)
     }
     /** No documented characteristic exists for steps/calories; only demo mode shows values. */
     fun steps(s: BleState, d: StoreData) = when {
-        d.demoMode -> Reading(DemoData.STEPS, Source.DEMO)
         s.isConnected && s.liveSteps != null -> Reading(s.liveSteps, Source.DEVICE)
+        d.demoMode && !s.isConnected -> Reading(DemoData.STEPS, Source.DEMO)
         else -> Reading(null, Source.NONE)
     }
     fun calories(s: BleState, d: StoreData) = when {
-        d.demoMode -> Reading(DemoData.CALORIES, Source.DEMO)
         s.isConnected && s.liveCalories != null -> Reading(s.liveCalories, Source.DEVICE)
+        d.demoMode && !s.isConnected -> Reading(DemoData.CALORIES, Source.DEMO)
         else -> Reading(null, Source.NONE)
     }
 

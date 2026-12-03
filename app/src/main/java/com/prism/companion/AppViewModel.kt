@@ -127,19 +127,21 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun createAndUploadFace(imageBytes: ByteArray, brightness: Float = 1f, contrast: Float = 1f, saturation: Float = 1f) {
         if (!ca3TemplateFile.isFile) return log("ERROR", "Import the official CA3 template before creating a photo face")
         if (imageBytes.isEmpty() || imageBytes.size > 15 * 1024 * 1024) return log("ERROR", "Choose an image smaller than 15 MB")
-        val accent = faceDraft.accent
+        val draft = faceDraft
+        val accent = draft.accent
         viewModelScope.launch(Dispatchers.Default) {
-            runCatching { Ca3FaceBuilder.build(ca3TemplateFile.readBytes(), imageBytes, accent, brightness, contrast, saturation, faceDraft.imageZoom, faceDraft.imageOffsetX, faceDraft.imageOffsetY) }
+            runCatching { Ca3FaceBuilder.build(ca3TemplateFile.readBytes(), imageBytes, accent, brightness, contrast, saturation, draft.imageZoom, draft.imageOffsetX, draft.imageOffsetY) }
                 .onSuccess { bytes -> withContext(Dispatchers.Main) { uploadWatchFaceFile(bytes) } }
                 .onFailure { log("ERROR", "Could not build custom face: ${it.message}") }
         }
     }
     fun createAndUploadPresetFace() {
         if (!ca3TemplateFile.isFile) return log("ERROR", "Import the official CA3 template before installing a generated face")
-        val name = faceDraft.name.ifBlank { "Liquid Glass" }
-        val accent = faceDraft.accent
+        val draft = faceDraft
+        val name = draft.name.ifBlank { "Liquid Glass" }
+        val accent = draft.accent
         viewModelScope.launch(Dispatchers.Default) {
-            runCatching { Ca3FaceBuilder.buildPreset(ca3TemplateFile.readBytes(), name, accent, faceDraft.background.coerceIn(0, 7), faceDraft.glassOpacity) }
+            runCatching { Ca3FaceBuilder.buildPreset(ca3TemplateFile.readBytes(), name, accent, draft.background.coerceIn(0, 7), draft.glassOpacity) }
                 .onSuccess { bytes -> withContext(Dispatchers.Main) { uploadWatchFaceFile(bytes) } }
                 .onFailure { log("ERROR", "Could not generate CA3 face: ${it.message}") }
         }

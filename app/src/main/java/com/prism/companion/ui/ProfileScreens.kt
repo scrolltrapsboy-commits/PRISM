@@ -22,6 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.prism.companion.AppViewModel
+import com.prism.companion.BuildConfig
 import com.prism.companion.capabilities.DeviceProfile
 import com.prism.companion.designsystem.*
 import com.prism.companion.navigation.Nav
@@ -99,7 +100,7 @@ fun ProfileScreen(vm: AppViewModel, nav: Nav) {
     var downloadedUpdate by remember { mutableStateOf<File?>(null) }
     var updateStatus by remember { mutableStateOf("Check GitHub for the latest signed PRISM release.") }
     val initials = d.displayName.split(" ").filter { it.isNotBlank() }.take(2).joinToString("") { it.first().uppercase() }.ifEmpty { "P" }
-    PrismScreen("Profile & Settings", nav, route = Routes.PROFILE, showBack = false, showPrismStudio = prismVerified, trailing = { StatusPill("v1.0.0") }) {
+    PrismScreen("Profile & Settings", nav, route = Routes.PROFILE, showBack = false, showPrismStudio = prismVerified, trailing = { StatusPill("v${BuildConfig.VERSION_NAME}") }) {
         GlassCard(onClick = { nameDraft = d.displayName; editName = true }) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.Lg)) {
                 Box(Modifier.size(56.dp).clip(CircleShape).background(c.primary), contentAlignment = Alignment.Center) { PText(initials, PrismType.TitleLg, c.onPrimary) }

@@ -5,8 +5,8 @@ Native Kotlin + Jetpack Compose companion for the boAt Ultima Prism / KaHa WA37V
 ## Current implementation
 
 - **20 native companion screens** plus a six-page PRISM OS watch-side design prototype. The prototype is a phone preview, not firmware installed on the watch.
-- **Watch Face Studio:** 20 original presets, Digital / Analog / Minimal layouts, 10 background palettes, accent colours, 12/24-hour clock, seconds, date/telemetry, local save/favourite/duplicate/delete.
-- **Photo face creation:** import the official KaHa `ca3_diy_01.bin` CA3 template once, select a photo, build the CA3 368×448 face locally, then upload face ID 996 through the documented `02 8E` transfer with serialized BLE writes and 2 KB acknowledgements. The proprietary template is not bundled; import `res/raw/ca3_diy_01.bin` from the user's own official boAt Crest APK. For example, after obtaining the APK, extract that exact entry with `unzip -j boAtCrest.apk res/raw/ca3_diy_01.bin` and select the resulting file in Watch Face Studio.
+- **Watch Face Studio:** 28 original CA3-installable liquid-glass designs generated locally, accent colours, photo brightness/contrast/saturation tuning, 12/24-hour watch clock control, plus phone-only preview layout controls. The web artwork link opens a compatibility guide; download a boAt-compatible image and import it through Create from photo.
+- **Photo and generated face installation:** import the official KaHa `ca3_diy_01.bin` CA3 template once, select a photo or generate one of the 28 Liquid Glass designs, build the CA3 368×448 face locally, tune image brightness/contrast/saturation and digit accent, then upload face ID 996 through the documented `02 8E` transfer with serialized BLE writes and 2 KB acknowledgements. After the final watch acknowledgement, the app sends the documented `02 8F` command to request activation. The proprietary template is not bundled; import `res/raw/ca3_diy_01.bin` from the user's own official boAt Crest APK. For example, after obtaining the APK, extract that exact entry with `unzip -j boAtCrest.apk res/raw/ca3_diy_01.bin` and select the resulting file in Watch Face Studio.
 - **Boot Animation Studio:** 8 local animation styles, text/font/size/spacing/alignment/speed/theme controls, preview and local presets. Applying boot animations to the watch is intentionally disabled.
 - **Appearance Studio:** White Liquid Glass / Obsidian theme, app-wide transparency and saved presets.
 - **Bluetooth:** generic BLE scanning, battery, standard Heart Rate Service and Device Information Service; WA37V1-specific commands unlock only after the Nordic UART handshake is acknowledged.
@@ -56,7 +56,7 @@ The WA37V1 Nordic UART implementation follows the public reverse-engineering not
 - Firmware updates, boot-animation flashing, Wi-Fi/OS configuration or recovery. The exact flash layout, signed image and safe recovery path are not established.
 - SpO2, sleep and historical step sync. No verified WA37V1 data stream for these is implemented; missing data is never fabricated.
 - Background BLE persistence after Android kills the app process. The current GATT session lives while the app process is alive.
-- Physical-watch validation of photo-face transfer and expanded notification delivery. The BLE protocol is reverse-engineered, not an official boAt SDK.
+- Physical-watch validation of generated/photo face transfer, automatic face activation and expanded notification delivery. The BLE protocol is reverse-engineered, not an official boAt SDK.
 - Bluetooth calling is not implemented as an audio bridge in this app. For WA37V1, pair the separate Classic Bluetooth Hands-Free/Calls profile in Android settings; the watch firmware must expose that profile. VoIP call audio/control also depends on the Android dialer/VoIP app and OEM Telecom implementation.
 
 ## Universal watch platform

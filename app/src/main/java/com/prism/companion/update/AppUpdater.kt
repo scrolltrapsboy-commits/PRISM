@@ -91,6 +91,10 @@ object AppUpdater {
             apk.delete()
             throw IOException("Downloaded APK belongs to a different application")
         }
+        if (info.versionName?.removePrefix("v") != update.versionName) {
+            apk.delete()
+            throw IOException("Downloaded APK version does not match the selected GitHub release")
+        }
         apk
     }
 

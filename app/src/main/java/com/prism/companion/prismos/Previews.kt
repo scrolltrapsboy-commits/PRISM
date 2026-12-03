@@ -98,13 +98,25 @@ fun BootAnimationPreview(d: BootDesign, playKey: Int, playing: Boolean, bezel: D
 @Composable
 fun WatchFacePreview(f: WatchFaceDesign, now: Date, hrText: String, batteryText: String, bezel: Dp, modifier: Modifier = Modifier) {
     val c = Prism.colors
-    val bg = when (f.background) { 1 -> c.surfaceLow; 2 -> c.surfaceHigh; else -> c.surfaceLowest }
+    val bg = when (f.background) {
+        1 -> Color(0xFFF0F3F7)
+        2 -> Color(0xFFDCEBE8)
+        3 -> Color(0xFFD9DEE5)
+        4 -> Color(0xFFE8E4F2)
+        5 -> Color(0xFFE3EDF4)
+        6 -> Color(0xFF17191E)
+        7 -> Color(0xFF101C2C)
+        8 -> Color(0xFF26282C)
+        9 -> Color(0xFF0B1020)
+        else -> Color.White
+    }
+    val ink = if (f.background >= 6) Color(0xFFF5F5F7) else Color(0xFF171717)
     val cal = remember(now) { Calendar.getInstance().apply { time = now } }
     val time = String.format("%02d:%02d", cal.get(Calendar.HOUR_OF_DAY), cal.get(Calendar.MINUTE))
     Box(modifier.fillMaxSize().background(bg), contentAlignment = Alignment.Center) {
         when (f.style) {
             "Analog" -> {
-                val ink = c.onSurface; val tick = c.outline
+                val tick = if (f.background >= 6) Color(0xFF777D88) else Color(0xFF888888)
                 Canvas(Modifier.fillMaxSize().padding(bezel * 0.06f)) {
                     val r = size.minDimension / 2f; val ctr = center
                     for (k in 0 until 12) {
@@ -119,11 +131,11 @@ fun WatchFacePreview(f: WatchFaceDesign, now: Date, hrText: String, batteryText:
                 }
                 if (f.showTelemetry) Box(Modifier.fillMaxSize().padding(bottom = bezel * 0.2f), contentAlignment = Alignment.BottomCenter) { PText(cal.get(Calendar.DAY_OF_MONTH).toString().padStart(2, '0'), PrismType.MonoMd, c.onSurfaceVariant) }
             }
-            "Minimal" -> PText(time, PrismType.HeadlineLg)
+            "Minimal" -> PText(time, PrismType.HeadlineLg, ink)
             else -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 if (f.showTelemetry) PText(String.format("%1\$ta · %1\$tb %1\$td", now).uppercase(), PrismType.MonoSm, c.onSurfaceVariant)
-                PText(time, PrismType.DisplayLgMobile)
-                if (f.showTelemetry) PText("$hrText · $batteryText", PrismType.MonoSm, c.onSurfaceVariant)
+                PText(time, PrismType.DisplayLgMobile, ink)
+                if (f.showTelemetry) PText("$hrText · $batteryText", PrismType.MonoSm, ink.copy(alpha = 0.72f))
             }
         }
     }

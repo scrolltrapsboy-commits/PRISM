@@ -57,6 +57,10 @@ The WA37V1 Nordic UART implementation follows the public reverse-engineering not
 - Background BLE persistence after Android kills the app process. The current GATT session lives while the app process is alive.
 - Physical-watch validation of photo-face transfer and notification delivery. The BLE protocol is reverse-engineered, not an official boAt SDK.
 
+## Universal watch platform
+
+The universal capability-driven dashboard, watch-only discovery, adaptive watch geometry, charting, adapter tiers, compatibility limits and release criteria are specified in [docs/UNIVERSAL_WATCH_PLATFORM_SPEC.md](docs/UNIVERSAL_WATCH_PLATFORM_SPEC.md). Current code includes conservative watch-candidate filtering, per-device dashboard capability filtering, and a model-hint-based watch-shape preview. Full brand-specific integrations and physical-device validation remain separate work; a BLE scan result does not mean every brand feature is supported.
+
 ## References and verification
 
 The original 26 HTML design references and design-system Markdown remain under `design-reference/`. Screen mapping is in `docs/IMPLEMENTATION_CHECKLIST.md`; live CI results and remaining hardware checks are in `docs/VERIFICATION_REPORT.md`.

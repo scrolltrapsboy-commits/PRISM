@@ -197,7 +197,7 @@ fun FaceStudioScreen(vm: AppViewModel, nav: Nav) {
                 PText("CA3 face template", PrismType.TitleMd)
                 StatusPill(if (vm.ca3TemplateImported) "Imported" else "Required", if (vm.ca3TemplateImported) Tone.Success else Tone.Warning)
             }
-            PText("Import ca3_diy_01.bin extracted from the official boAt Crest APK once. The app keeps it privately on this phone and uses it to build photo faces.", PrismType.BodyMd, c.onSurfaceVariant)
+            PText("Import res/raw/ca3_diy_01.bin extracted from your official boAt Crest APK once. The app keeps it privately on this phone and uses it to build photo faces.", PrismType.BodyMd, c.onSurfaceVariant)
             PrismButton("Import CA3 template", { templatePicker.launch(arrayOf("*/*")) }, kind = ButtonKind.Secondary)
         }
         if (!canApply) UnavailableBanner("Connect to a WA37V1 and wait for its Nordic UART handshake before installing a face. Saved designs remain on this phone.")

@@ -129,7 +129,7 @@ fun HealthScreen(vm: AppViewModel, nav: Nav) {
     val c = Prism.colors
     val s by vm.bleState.collectAsStateWithLifecycle()
     val d by vm.data.collectAsStateWithLifecycle()
-    val hr = vm.heartRate(s, d); val steps = vm.steps(d); val kcal = vm.calories(d)
+    val hr = vm.heartRate(s, d); val steps = vm.steps(s, d); val kcal = vm.calories(s, d)
     PrismScreen("Health Dashboard", nav, trailing = { PText("Sports", PrismType.LabelLg, modifier = Modifier.clickable { nav.go(Routes.SPORTS) }.padding(Space.Sm)) }) {
         if (d.demoMode) UnavailableBanner("Demo mode: every value on this screen is sample data, not from a watch.")
         GlassCard {

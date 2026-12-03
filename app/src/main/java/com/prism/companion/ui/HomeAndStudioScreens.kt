@@ -108,7 +108,7 @@ fun HomeScreen(vm: AppViewModel, nav: Nav) {
             TelemetryTile(PIcon.Heart, "Heart rate", hr.text("bpm", "No reading"), Modifier.weight(1f), hr.isDemo, { nav.go(Routes.HEALTH) })
             TelemetryTile(PIcon.Fire, "Calories", kcal.text("kcal", "Not supported"), Modifier.weight(1f), kcal.isDemo, { nav.go(Routes.HEALTH) })
         }
-        PrismLivePanel()
+        PrismLivePanel(vm)
         SectionLabel("Recent device activity")
         GlassCard(padding = 0.dp) {
             val recent = d.logs.takeLast(2).reversed()
@@ -423,7 +423,9 @@ private fun ThemeCard(title: String, sub: String, dark: Boolean, selected: Boole
 
 /** Live weather and score cards use public feeds; no demo scores are shown. */
 @Composable
-private fun PrismLivePanel() {
+private fun PrismLivePanel(vm: AppViewModel) {
+    val bleState by vm.bleState.collectAsStateWithLifecycle()
+    val watchConnected = bleState.isConnected && bleState.protocolReady
     var city by remember { mutableStateOf("") }
     var weather by remember { mutableStateOf<WeatherNow?>(null) }
     var weatherError by remember { mutableStateOf<String?>(null) }
@@ -462,6 +464,18 @@ private fun PrismLivePanel() {
             PText("${it.city} · ${it.temperatureC}°C · ${it.condition}", PrismType.TitleMd)
             PText("Feels like ${it.feelsLikeC}°C · Humidity ${it.humidity}% · Wind ${it.windKph} km/h", PrismType.LabelSm)
         }
+        weather?.let { current ->
+            Button(
+                onClick = {
+                    vm.sendWatchNotification(
+                        "Weather · ${current.city}",
+                        "${current.temperatureC}°C ${current.condition}. Feels ${current.feelsLikeC}°C. Humidity ${current.humidity}%. Wind ${current.windKph} km/h."
+                    )
+                },
+                enabled = watchConnected
+            ) { Text("Send weather to watch") }
+            if (!watchConnected) PText("Connect the WA37V1 watch to send this as a watch notification.", PrismType.LabelSm, Prism.colors.onSurfaceVariant)
+        }
         weatherError?.let { PText(it, PrismType.LabelSm, Prism.colors.error) }
         PText("Weather is fetched from Open-Meteo for the city you enter. No GPS permission is needed.", PrismType.LabelSm, Prism.colors.onSurfaceVariant)
     }
@@ -490,7 +504,19 @@ private fun PrismLivePanel() {
             }
             RowDivider()
         }
+        if (matches.isNotEmpty()) {
+            Button(
+                onClick = {
+                    val summary = matches.take(2).joinToString(" | ") { m ->
+                        "${m.sport}: ${m.home} ${m.homeScore} - ${m.awayScore} ${m.away} (${m.status})"
+                    }
+                    vm.sendWatchNotification("Live sports scores", summary)
+                },
+                enabled = watchConnected
+            ) { Text("Send scores to watch") }
+            if (!watchConnected) PText("Connect the WA37V1 watch to send these as watch notifications.", PrismType.LabelSm, Prism.colors.onSurfaceVariant)
+        }
         scoresError?.let { PText(it, PrismType.LabelSm, Prism.colors.onSurfaceVariant) }
-        PText("Scores come from public ESPN feeds. Match coverage and refresh frequency depend on the provider.", PrismType.LabelSm, Prism.colors.onSurfaceVariant)
+        PText("Scores come from public ESPN feeds. Sending uses the existing watch notification channel; this is not a native sports widget.", PrismType.LabelSm, Prism.colors.onSurfaceVariant)
     }
 }

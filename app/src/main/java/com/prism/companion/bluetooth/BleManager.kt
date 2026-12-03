@@ -354,6 +354,16 @@ class BleManager(
         enqueueUart(g, NordicUartProtocol.enableAppAlerts())
         enqueueUart(g, NordicUartProtocol.notification(17, "PRISM Companion", "Test notification from your phone"))
     }
+    fun sendNotification(appType: Int, title: String, message: String) {
+        scope.launch {
+            val g = gatt ?: return@launch
+            if (!_state.value.protocolReady) return@launch
+            enqueueUart(g, NordicUartProtocol.enableAppAlerts())
+            runCatching { NordicUartProtocol.notification(appType, title, message) }
+                .onSuccess { enqueueUart(g, it) }
+                .onFailure { log("WARN", "Notification was not sent: ${it.message}") }
+        }
+    }
 
     private suspend fun writeFacePacket(g: BluetoothGatt, packet: ByteArray) {
         uartWriteMutex.withLock {

@@ -122,6 +122,22 @@ fun FaceStudioScreen(vm: AppViewModel, nav: Nav) {
             } else Toast.makeText(context, "Could not read the selected face file.", Toast.LENGTH_LONG).show()
         }
     }
+    val templatePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            val bytes = runCatching { context.contentResolver.openInputStream(uri)?.use { it.readBytes() } }.getOrNull()
+            val imported = bytes?.let { vm.importCa3Template(it) } == true
+            Toast.makeText(context, if (imported) "CA3 template imported." else "Template invalid or unreadable.", Toast.LENGTH_LONG).show()
+        }
+    }
+    val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            val bytes = runCatching { context.contentResolver.openInputStream(uri)?.use { it.readBytes() } }.getOrNull()
+            if (bytes != null) {
+                vm.createAndUploadFace(bytes)
+                Toast.makeText(context, "Custom face creation started. Check Diagnostics for transfer progress.", Toast.LENGTH_LONG).show()
+            } else Toast.makeText(context, "Could not read the selected image.", Toast.LENGTH_LONG).show()
+        }
+    }
     PrismScreen("Watch Face Studio", nav, route = Routes.FACE_STUDIO, showBack = false, trailing = { RoundIconButton(PIcon.Bookmark, "Library", { nav.go(Routes.SAVED) }) }) {
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             // 410 × 502 display ratio (0.817), framed separately from the square app watch mock.
@@ -169,12 +185,20 @@ fun FaceStudioScreen(vm: AppViewModel, nav: Nav) {
             }
             PrismTextField(f.name, { vm.faceDraft = f.copy(name = it.take(32)) }, "Design name")
         }
+        GlassCard {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                PText("CA3 face template", PrismType.TitleMd)
+                StatusPill(if (vm.ca3TemplateImported) "Imported" else "Required", if (vm.ca3TemplateImported) Tone.Success else Tone.Warning)
+            }
+            PText("Import ca3_diy_01.bin extracted from the official boAt Crest APK once. The app keeps it privately on this phone and uses it to build photo faces.", PrismType.BodyMd, c.onSurfaceVariant)
+            PrismButton("Import CA3 template", { templatePicker.launch(arrayOf("*/*")) }, kind = ButtonKind.Secondary)
+        }
         if (!canApply) UnavailableBanner("Connect to a WA37V1 and wait for its Nordic UART handshake before installing a face. Saved designs remain on this phone.")
-        else UnavailableBanner("Install a compatible KaHa CA3 .bin face file (368×448 template). The app validates the file and waits for the watch's transfer acknowledgements.")
         Row(horizontalArrangement = Arrangement.spacedBy(Space.Md)) {
             PrismButton("Save Favourite", { vm.saveFace(true) }, Modifier.weight(1f), icon = PIcon.Heart, kind = ButtonKind.Secondary)
-            PrismButton("Install CA3 .bin", { faceFilePicker.launch(arrayOf("application/octet-stream", "application/x-binary", "*/*")) }, Modifier.weight(1f), icon = PIcon.Sync, enabled = canApply)
+            PrismButton("Create from photo", { imagePicker.launch(arrayOf("image/*")) }, Modifier.weight(1f), icon = PIcon.Sync, enabled = canApply && vm.ca3TemplateImported)
         }
+        PrismButton("Install existing CA3 .bin", { faceFilePicker.launch(arrayOf("application/octet-stream", "application/x-binary", "*/*")) }, enabled = canApply, kind = ButtonKind.Secondary)
     }
 }
 

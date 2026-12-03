@@ -44,6 +44,10 @@ data class BleState(
     val batteryReadAt: Long? = null,
     val heartRateAt: Long? = null,
     val infoReadAt: Long? = null,
+    val protocolReady: Boolean = false,
+    val liveSteps: Int? = null,
+    val liveDistanceMeters: Int? = null,
+    val liveCalories: Int? = null,
     val reconnectAttempt: Int = 0,
     val error: String? = null,
 ) {
@@ -51,7 +55,7 @@ data class BleState(
         get() = Observed(
             connected = link == LinkState.CONNECTED, servicesDiscovered = servicesDiscovered, services = services,
             batteryRead = battery != null, heartRateSeen = heartRate != null,
-            deviceInfoRead = info != DeviceInfo(),
+            deviceInfoRead = info != DeviceInfo(), protocolHandshake = protocolReady,
         )
     val profile: DeviceProfile get() = CapabilityEngine.identify(name, services, info.manufacturer)
     val isConnected: Boolean get() = link == LinkState.CONNECTED
@@ -92,6 +96,7 @@ class BleManager(
     private var reconnectJob: Job? = null
     private var manualDisconnect = false
     private var targetAddress: String? = null
+    private var uartSetupStarted = false
 
     fun refreshAdapter() {
         val a = adapter
@@ -152,6 +157,7 @@ class BleManager(
         stopScan()
         closeGatt()
         targetAddress = address
+        uartSetupStarted = false
         val dev = try { a.getRemoteDevice(address) } catch (t: IllegalArgumentException) { return fail("Invalid device address.") }
         _state.update {
             it.copy(
@@ -242,6 +248,98 @@ class BleManager(
         }
     }
 
+    private fun enableUartNotifications(g: BluetoothGatt) {
+        if (uartSetupStarted || g !== gatt) return
+        val rx = g.getService(Uuids.NORDIC_UART_SERVICE)?.getCharacteristic(Uuids.NORDIC_UART_RX) ?: return
+        val descriptor = rx.getDescriptor(Uuids.CCCD) ?: return
+        uartSetupStarted = true
+        queue.enqueue {
+            g.setCharacteristicNotification(rx, true)
+            descriptor.value = BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
+            g.writeDescriptor(descriptor)
+        }
+    }
+
+    private fun sendHandshake(g: BluetoothGatt) {
+        enqueueUart(g, NordicUartProtocol.setTime(), allowBeforeReady = true)
+        enqueueUart(g, NordicUartProtocol.clock24Hour(true), allowBeforeReady = true)
+        enqueueUart(g, NordicUartProtocol.setPhoneType(), allowBeforeReady = true)
+        log("INFO", "WA37V1 safe connection handshake sent")
+    }
+
+    private fun enqueueUart(g: BluetoothGatt, packet: ByteArray, allowBeforeReady: Boolean = false) {
+        if (g !== gatt || (!allowBeforeReady && !_state.value.protocolReady)) {
+            if (!allowBeforeReady) log("WARN", "Watch command blocked: protocol handshake is not verified")
+            return
+        }
+        val tx = g.getService(Uuids.NORDIC_UART_SERVICE)?.getCharacteristic(Uuids.NORDIC_UART_TX)
+            ?: return log("WARN", "Nordic UART write characteristic unavailable")
+        queue.enqueue {
+            tx.writeType = BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
+            @Suppress("DEPRECATION")
+            tx.value = packet
+            @Suppress("DEPRECATION")
+            g.writeCharacteristic(tx)
+        }
+    }
+
+    private fun handleUartValue(bytes: ByteArray) {
+        val frame = NordicUartProtocol.parse(bytes) ?: run {
+            log("WARN", "Ignored malformed Nordic UART packet (${bytes.size} bytes)")
+            return
+        }
+        when {
+            frame.group == 0x80 && frame.command == 0x86 && frame.payload.firstOrNull()?.toInt()?.and(0xff) == 1 -> {
+                _state.update { it.copy(protocolReady = true, error = null) }
+                log("INFO", "WA37V1 command channel handshake verified")
+            }
+            frame.group == 0x80 && frame.command == 0x87 -> log("INFO", "Watch acknowledged time synchronisation")
+            frame.group == 0x80 && frame.command == 0x82 -> log("INFO", "Watch acknowledged clock format")
+            frame.group == 0x80 && frame.command == 0x08 && frame.payload.isNotEmpty() -> {
+                val battery = frame.payload[0].toInt() and 0xff
+                if (battery in 0..100) _state.update { it.copy(battery = battery, batteryReadAt = System.currentTimeMillis()) }
+            }
+            else -> {
+                NordicUartProtocol.liveHeartRate(frame)?.let { bpm ->
+                    if (bpm in 1..300) _state.update { it.copy(heartRate = bpm, heartRateAt = System.currentTimeMillis()) }
+                }
+                NordicUartProtocol.liveSteps(frame)?.let { live ->
+                    _state.update { it.copy(liveSteps = live.steps, liveDistanceMeters = live.distanceMeters, liveCalories = live.calories) }
+                }
+            }
+        }
+    }
+
+    fun setWatchTime() {
+        val g = gatt ?: return
+        enqueueUart(g, NordicUartProtocol.setTime())
+    }
+    fun vibrateWatch() {
+        val g = gatt ?: return
+        enqueueUart(g, NordicUartProtocol.vibrate())
+    }
+    fun startLiveHeartRate() {
+        val g = gatt ?: return
+        enqueueUart(g, NordicUartProtocol.liveHeartRate(true))
+    }
+    fun stopLiveHeartRate() {
+        val g = gatt ?: return
+        enqueueUart(g, NordicUartProtocol.liveHeartRate(false))
+    }
+    fun startLiveSteps() {
+        val g = gatt ?: return
+        enqueueUart(g, NordicUartProtocol.liveSteps(true))
+    }
+    fun stopLiveSteps() {
+        val g = gatt ?: return
+        enqueueUart(g, NordicUartProtocol.liveSteps(false))
+    }
+    fun sendTestNotification() {
+        val g = gatt ?: return
+        enqueueUart(g, NordicUartProtocol.enableAppAlerts())
+        enqueueUart(g, NordicUartProtocol.notification(17, "PRISM Companion", "Test notification from your phone"))
+    }
+
     private fun handleValue(uuid: UUID, value: ByteArray?, status: Int) {
         val now = System.currentTimeMillis()
         if (status == BluetoothGatt.GATT_SUCCESS) {
@@ -289,6 +387,10 @@ class BleManager(
                 services.forEach { log("INFO", "Service ${Uuids.describe(it)}") }
                 enqueueReads(g)
                 enableHeartRate(g)
+                if (Uuids.NORDIC_UART_SERVICE in services) {
+                    val mtuStarted = runCatching { g.requestMtu(185) }.getOrDefault(false)
+                    if (!mtuStarted) enableUartNotifications(g)
+                }
             }
         }
 
@@ -306,10 +408,35 @@ class BleManager(
             scope.launch { handleValue(c.uuid, v, BluetoothGatt.GATT_SUCCESS) }
         }
         override fun onCharacteristicChanged(g: BluetoothGatt, c: BluetoothGattCharacteristic, value: ByteArray) {
-            scope.launch { handleValue(c.uuid, value, BluetoothGatt.GATT_SUCCESS) }
+            scope.launch {
+                if (c.uuid == Uuids.NORDIC_UART_RX) handleUartValue(value)
+                else handleValue(c.uuid, value, BluetoothGatt.GATT_SUCCESS)
+            }
         }
         override fun onDescriptorWrite(g: BluetoothGatt, d: BluetoothGattDescriptor, status: Int) {
-            scope.launch { if (status != BluetoothGatt.GATT_SUCCESS) log("WARN", "Notification subscribe failed (status $status)"); queue.complete() }
+            scope.launch {
+                if (status != BluetoothGatt.GATT_SUCCESS) log("WARN", "Notification subscribe failed (status $status)")
+                val isUart = d.characteristic.uuid == Uuids.NORDIC_UART_RX
+                queue.complete()
+                if (isUart && status == BluetoothGatt.GATT_SUCCESS && g === gatt) {
+                    log("INFO", "WA37V1 Nordic UART notifications enabled")
+                    sendHandshake(g)
+                }
+            }
+        }
+
+        override fun onCharacteristicWrite(g: BluetoothGatt, c: BluetoothGattCharacteristic, status: Int) {
+            scope.launch {
+                if (status != BluetoothGatt.GATT_SUCCESS) log("WARN", "GATT write failed for ${c.uuid} (status $status)")
+                queue.complete()
+            }
+        }
+
+        override fun onMtuChanged(g: BluetoothGatt, mtu: Int, status: Int) {
+            scope.launch {
+                if (g === gatt && status == BluetoothGatt.GATT_SUCCESS) log("INFO", "BLE MTU negotiated: $mtu")
+                if (g === gatt) enableUartNotifications(g)
+            }
         }
     }
 

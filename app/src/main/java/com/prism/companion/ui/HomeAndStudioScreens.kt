@@ -183,10 +183,10 @@ fun FaceStudioScreen(vm: AppViewModel, nav: Nav) {
         }
         PText("On-phone preview using the phone clock.", PrismType.LabelSm, c.onSurfaceVariant, align = TextAlign.Center, modifier = Modifier.fillMaxWidth())
         WatchFaceCatalog(f) { preset -> vm.faceDraft = f.copy(name = preset.name, style = preset.style, background = preset.background, showTelemetry = true) }
-        PrismButton("Browse web watch-face artwork", {
+        PrismButton("Browse web watch-face images", {
             context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.freewatchfaces.com/compatibility-checker")))
         }, kind = ButtonKind.Secondary, icon = PIcon.Language)
-        PText("Choose boAt-compatible image artwork in the browser, download it, then use Create from photo below.", PrismType.LabelSm, c.onSurfaceVariant)
+        PText("Third-party gallery: choose an image face compatible with boAt, download the image, then import it below. These are image backgrounds, not Wear OS face binaries.", PrismType.LabelSm, c.onSurfaceVariant)
         SectionLabel("Phone preview layout only")
         PillChoice(listOf("Digital", "Analog", "Minimal"), f.style, { vm.faceDraft = f.copy(style = it) })
         GlassCard {
@@ -228,7 +228,7 @@ fun FaceStudioScreen(vm: AppViewModel, nav: Nav) {
                 PText("CA3 face template", PrismType.TitleMd)
                 StatusPill(if (vm.ca3TemplateImported) "Imported" else "Required", if (vm.ca3TemplateImported) Tone.Success else Tone.Warning)
             }
-            PText("Import res/raw/ca3_diy_01.bin extracted from your official boAt Crest APK once. The app keeps it privately on this phone and uses it to build photo faces.", PrismType.BodyMd, c.onSurfaceVariant)
+            PText("Import res/raw/ca3_diy_01.bin extracted from your official boAt Crest APK once. The app keeps it privately on this phone and uses it to build photo and generated Liquid Glass faces.", PrismType.BodyMd, c.onSurfaceVariant)
             PrismButton("Import CA3 template", { templatePicker.launch(arrayOf("*/*")) }, kind = ButtonKind.Secondary)
         }
         if (!canApply) UnavailableBanner("Connect to a WA37V1 and wait for its Nordic UART handshake before installing a face.")

@@ -148,6 +148,11 @@ fun NotificationsScreen(vm: AppViewModel, nav: Nav) {
             PrismButton(if (notificationAccess) "Manage notification access" else "Enable notification access", { ctx.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }, kind = ButtonKind.Secondary)
             if (s.protocolReady) PrismButton("Send test notification", { vm.sendTestNotification() }, kind = ButtonKind.Secondary)
         }
+        GlassCard {
+            PText("Bluetooth calling", PrismType.TitleMd)
+            PText("Phone-call audio uses the watch's separate Bluetooth Calls / Hands-Free profile (Classic Bluetooth), not the BLE notification connection. Pair the watch in Android Bluetooth settings and enable the Calls profile if the watch offers it. Audio, microphone, and answer/reject controls are handled by the watch firmware and Android; this app cannot turn a BLE-only watch into a calling watch.", PrismType.BodyMd, c.onSurfaceVariant)
+            PrismButton("Open Bluetooth settings", { ctx.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }, kind = ButtonKind.Secondary)
+        }
     }
 }
 

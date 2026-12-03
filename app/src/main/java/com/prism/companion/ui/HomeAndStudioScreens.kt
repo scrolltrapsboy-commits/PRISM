@@ -206,8 +206,8 @@ val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.Open
         }
         PText("On-phone preview using the phone clock.", PrismType.LabelSm, c.onSurfaceVariant, align = TextAlign.Center, modifier = Modifier.fillMaxWidth())
         GlassCard {
-            PText("Customize surface", PrismType.TitleMd)
-            PText("Background palette · preview and generated Liquid Glass face", PrismType.BodyMd, c.onSurfaceVariant)
+            PText("Customize your watch face", PrismType.TitleMd)
+            PText("Choose a background, digit colour and photo finish. Changes are previewed before CA3 installation.", PrismType.BodyMd, c.onSurfaceVariant)
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Space.Md)) {
                 listOf(
                     Color(0xFF6B91A8), Color(0xFF8D6FAE), Color(0xFF8ABEB0), Color(0xFFB8C5D4),
@@ -230,7 +230,7 @@ val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.Open
             }
             PText("Accent colour", PrismType.BodyMd, c.onSurfaceVariant)
             Row(horizontalArrangement = Arrangement.spacedBy(Space.Md)) {
-                listOf(Color(0xFF171717), Color(0xFF4B72C2), Color(0xFF2E8067), Color(0xFF9A6AAB), Color(0xFFB06A43)).forEachIndexed { i, col ->
+                listOf(Color(0xFF171717), Color(0xFF4B72C2), Color(0xFF2E8067), Color(0xFF9A6AAB), Color(0xFFB06A43), Color(0xFF18A8B8), Color(0xFFE05D8C), Color(0xFF8A6CE0), Color(0xFF91A94C), Color(0xFFE0A12D)).forEachIndexed { i, col ->
                     Box(Modifier.size(30.dp).clip(CircleShape).background(col).border(if (f.accent == i) 3.dp else 1.dp, if (f.accent == i) c.primary else c.outlineVariant, CircleShape).clickable { vm.faceDraft = f.copy(accent = i) })
                 }
             }
@@ -241,8 +241,11 @@ val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.Open
             LabeledSlider("Image zoom", "${(f.imageZoom * 100).toInt()}%", f.imageZoom, 1f..2.5f) { vm.faceDraft = f.copy(imageZoom = it) }
             LabeledSlider("Image position · horizontal", "${(f.imageOffsetX * 100).toInt()}%", f.imageOffsetX, -1f..1f) { vm.faceDraft = f.copy(imageOffsetX = it) }
             LabeledSlider("Image position · vertical", "${(f.imageOffsetY * 100).toInt()}%", f.imageOffsetY, -1f..1f) { vm.faceDraft = f.copy(imageOffsetY = it) }
-            SectionLabel("Generated Liquid Glass face effects")
-            LabeledSlider("Glass overlay strength", "${(f.glassOpacity * 100).toInt()}%", f.glassOpacity, 0.05f..0.85f) { vm.faceDraft = f.copy(glassOpacity = it) }
+            SectionLabel("Glass finish · photo and generated faces")
+            LabeledSlider("Glass overlay strength", "${(f.glassOpacity * 100).toInt()}%", f.glassOpacity, 0f..0.85f) { vm.faceDraft = f.copy(glassOpacity = it) }
+            PrismButton("Reset image adjustments", {
+                vm.faceDraft = f.copy(imageBrightness = 1f, imageContrast = 1f, imageSaturation = 1f, imageZoom = 1f, imageOffsetX = 0f, imageOffsetY = 0f, glassOpacity = 0.45f)
+            }, kind = ButtonKind.Secondary)
             PrismTextField(f.name, { vm.faceDraft = f.copy(name = it.take(32)) }, "Design name")
         }
 
@@ -296,7 +299,7 @@ val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.Open
             context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://liquidglassdesign.com/ui")))
         }, kind = ButtonKind.Secondary, icon = PIcon.Language)
         PText("Web galleries are used for visual inspiration. PRISM creates its own WA37V1-compatible CA3 artwork; third-party Wear OS or Zepp face packages cannot be installed on this watch.", PrismType.LabelSm, c.onSurfaceVariant)
-        PText("The WA37V1 renders its own clock layout. PRISM only exposes controls that are encoded into the CA3 face file.", PrismType.LabelSm, c.onSurfaceVariant)
+        PText("The Ultima Prism uses its own fixed CA3 clock and data layout. Photo crop, brightness, contrast, saturation, glass finish, background artwork and supported digit tint are baked into the installed face. Clock layout and telemetry placement cannot be changed by this CA3 template.", PrismType.LabelSm, c.onSurfaceVariant)
         GlassCard {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 PText("Official CA3 engine", PrismType.TitleMd)
@@ -307,7 +310,7 @@ val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.Open
         if (!canApply) UnavailableBanner("Connect to a WA37V1 and wait for its Nordic UART handshake before installing a face.")
         else if (!vm.ca3TemplateImported) UnavailableBanner("Install or update the official boAt Crest app, then reopen PRISM. PRISM will look for its CA3 template automatically; no manual file import is needed.")
         Row(horizontalArrangement = Arrangement.spacedBy(Space.Md)) {
-            PrismButton("Save Favourite", { vm.saveFace(true) }, Modifier.weight(1f), icon = PIcon.Heart, kind = ButtonKind.Secondary)
+            PrismButton("Save to My Faces", { vm.saveFace(true) }, Modifier.weight(1f), icon = PIcon.Heart, kind = ButtonKind.Secondary)
             PrismButton("Create from photo", { imagePicker.launch(arrayOf("image/*")) }, Modifier.weight(1f), icon = PIcon.Sync, enabled = canApply && vm.ca3TemplateImported)
         }
         PrismButton("Install selected photo face", {

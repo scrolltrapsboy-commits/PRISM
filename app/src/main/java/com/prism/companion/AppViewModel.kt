@@ -43,6 +43,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     init {
         ble.refreshAdapter()
+        // Save only real connected-watch samples, throttled by the store to one per minute.
+        viewModelScope.launch {
+            ble.state.mapNotNull { state ->
+                val bpm = state.heartRate
+                val at = state.heartRateAt
+                if (state.isConnected && bpm != null && at != null) HeartRateSample(at, bpm) else null
+            }.distinctUntilChangedBy { it.time }.collect { sample ->
+                store.appendHeartRate(sample)
+            }
+        }
         viewModelScope.launch {
             ble.state.map { it.link to it.address }.distinctUntilChanged().collect { (link, addr) ->
                 if (link == LinkState.CONNECTED && addr != null) {

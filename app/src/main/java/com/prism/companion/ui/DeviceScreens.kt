@@ -153,7 +153,7 @@ fun HealthScreen(vm: AppViewModel, nav: Nav) {
         if (d.demoMode && !s.isConnected) UnavailableBanner("Demo mode: every value on this screen is sample data, not from a watch.")
         if (caps.any { it.id == CapabilityId.BATTERY }) GlassCard {
             PText("Battery", PrismType.TitleMd)
-            PText(vm.battery(s, d).text("%", "—"), PrismType.DisplayMd)
+            PText(vm.battery(s, d).text("%", "—"), PrismType.DisplayLg)
         }
         if (caps.any { it.id == CapabilityId.HEART_RATE }) GlassCard {
             Row(horizontalArrangement = Arrangement.spacedBy(Space.Sm), verticalAlignment = Alignment.CenterVertically) { PIconView(PIcon.Heart, c.onSurface); PText("Heart rate", PrismType.TitleMd) }
@@ -252,7 +252,7 @@ fun SyncScreen(vm: AppViewModel, nav: Nav) {
         }
         PrismButton("Synchronize Now", { vm.syncNow() }, icon = PIcon.Sync, enabled = s.isConnected)
         if (!s.isConnected) PrismButton("Reconnect", { s.address?.let { a -> vm.connect(com.prism.companion.bluetooth.ScanDevice(a, s.name, 0, emptySet())) } ?: nav.go(Routes.FIND_WATCH) }, kind = ButtonKind.Secondary)
-        SectionLabel("WA37V1 command controls")
+        if (s.protocolReady) {\n        SectionLabel("WA37V1 command controls")
         GlassCard {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 PText("Nordic UART", PrismType.TitleMd)
@@ -273,7 +273,7 @@ fun SyncScreen(vm: AppViewModel, nav: Nav) {
             }
             PrismButton("Send test notification", { vm.sendTestNotification() }, enabled = s.protocolReady, kind = ButtonKind.Secondary)
         }
-        SectionLabel("Last data received")
+        }\n        SectionLabel("Last data received")
         GlassCard(padding = 0.dp) {
             ListRow(PIcon.Battery, "Battery level", s.battery?.let { "$it% · ${formatTime(s.batteryReadAt)}" } ?: "No value received") { StatusPill(if (s.battery != null) "Verified" else "None", if (s.battery != null) Tone.Success else Tone.Neutral) }
             RowDivider()
@@ -355,9 +355,12 @@ fun DeviceInfoScreen(vm: AppViewModel, nav: Nav) {
         if (!s.isConnected && !d.demoMode) PrismButton("Find your watch", { nav.go(Routes.FIND_WATCH) }, icon = PIcon.Watch)
         if (s.isConnected) PrismButton("Disconnect", { vm.disconnect() }, kind = ButtonKind.Secondary)
         GlassCard(padding = 0.dp) {
-            ListRow(PIcon.Tune, "Watch settings", onClick = { nav.go(Routes.WATCH_SETTINGS) }); RowDivider()
-            ListRow(PIcon.Sync, "Synchronization centre", onClick = { nav.go(Routes.SYNC) }); RowDivider()
-            ListRow(PIcon.Update, "Firmware & updates", onClick = { nav.go(Routes.FIRMWARE) }); RowDivider()
+            if (prismVerified) {
+                ListRow(PIcon.Tune, "Watch settings", onClick = { nav.go(Routes.WATCH_SETTINGS) }); RowDivider()
+            }
+            if (s.isConnected) {
+                ListRow(PIcon.Sync, "Synchronization centre", onClick = { nav.go(Routes.SYNC) }); RowDivider()
+            }
             ListRow(PIcon.Diagnostics, "Diagnostics", onClick = { nav.go(Routes.DIAGNOSTICS) })
         }
     }

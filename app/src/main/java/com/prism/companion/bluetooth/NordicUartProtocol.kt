@@ -2,6 +2,7 @@ package com.prism.companion.bluetooth
 
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.io.ByteArrayOutputStream
 import java.util.Calendar
 import java.util.TimeZone
 
@@ -45,10 +46,10 @@ object NordicUartProtocol {
 
     fun notification(appType: Int, title: String, message: String): ByteArray {
         require(appType in 1..23) { "Unsupported notification app type" }
-        val cleanTitle = title.replace('\u0000', ' ').take(48)
-        val cleanMessage = message.replace('\u0000', ' ').take(88)
-        val payload = byteArrayOf(appType.toByte()) + cleanTitle.toByteArray(Charsets.UTF_8) +
-            byteArrayOf(0xFF.toByte()) + cleanMessage.toByteArray(Charsets.UTF_8)
+        val cleanTitle = utf8Limit(title.replace('\u0000', ' '), 40)
+        val cleanMessage = utf8Limit(message.replace('\u0000', ' '), 104)
+        val payload = byteArrayOf(appType.toByte()) + cleanTitle +
+            byteArrayOf(0xFF.toByte()) + cleanMessage
         return frame(0x02, 0x83, payload)
     }
 
@@ -91,6 +92,19 @@ object NordicUartProtocol {
         }
         require(offset == data.size) { "CA3 frame count did not cover the complete file" }
         return frames
+    }
+
+    private fun utf8Limit(value: String, maxBytes: Int): ByteArray {
+        val output = ByteArrayOutputStream(maxBytes)
+        var index = 0
+        while (index < value.length) {
+            val codePoint = value.codePointAt(index)
+            val encoded = String(Character.toChars(codePoint)).toByteArray(Charsets.UTF_8)
+            if (output.size() + encoded.size > maxBytes) break
+            output.write(encoded)
+            index += Character.charCount(codePoint)
+        }
+        return output.toByteArray()
     }
 
     fun enableAppAlerts() = frame(0x02, 0x82, byteArrayOf(0xFF.toByte(), 0xFF.toByte(), 0x7F, 0x00))

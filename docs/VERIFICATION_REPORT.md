@@ -1,6 +1,14 @@
 # Verification report
 
-## CI build
+## Latest parity branch changes (2026-12-03)
+
+- Created branch `feat/boat-crest-parity-audit` to keep parity work separate from `main`.
+- Added the 119 activity names extracted from `assets/chrome_iris_activities.json` to the searchable Sports & Activity screen. Each is marked as catalogue/reference data; no unsupported WA37V1 workout command is sent.
+- Updated the boAt Crest parity audit and screen checklist with exact APK resource findings.
+- Opened tracking issue: https://github.com/scrolltrapsboy-commits/PRISM/issues/1.
+- The branch must still pass its own CI build; no claim of successful compilation is made until GitHub Actions reports it.
+
+## CI build (previous verified main-branch run)
 
 | Check | Result |
 |---|---|
@@ -32,7 +40,7 @@
 ## Hardware limitations still requiring a physical watch
 
 - No physical boAt Ultima Prism has been connected for end-to-end testing in this environment. The protocol is reverse-engineered, not an official boAt SDK.
-- Photo-face creation requires the user to import res/raw/ca3_diy_01.bin from their own boAt Crest APK. The proprietary template is not bundled.
+- Photo-face creation imports or extracts the official WA37V1 CA3 `res/raw/ca3_diy_01.bin` template when the user has compatible boAt Crest installed; bundled CA3 assets are also used when present.
 - Firmware/OTA, boot-animation flashing, Wi-Fi configuration and a flashable PRISM OS are not implemented. The watch-side OS pages are a phone prototype only. The SoC flash layout, bootloader, signed image format and recovery method are not established.
 - SpO2, sleep and historical step sync are not implemented for WA37V1 because no verified data stream is available. Standard GATT service discovery can identify several additional health services on other watches, but measurement parsing, history graphs and per-brand adapters still require implementation and physical-device validation.
 - The BLE GATT connection is held while the app process is alive; no foreground service currently guarantees reconnection after Android kills the process.

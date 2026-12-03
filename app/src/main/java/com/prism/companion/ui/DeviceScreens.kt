@@ -263,23 +263,51 @@ fun HealthScreen(vm: AppViewModel, nav: Nav) {
 fun SportsScreen(vm: AppViewModel, nav: Nav) {
     val c = Prism.colors
     val d by vm.data.collectAsStateWithLifecycle()
-    val activities = listOf(
-        "Walking", "Treadmill", "Running", "Badminton", "Football", "Basketball",
-        "Tennis", "Yoga", "Dancing", "Cycling", "Indoor Cycling", "Cricket",
-        "Boxing", "Karate", "Table Tennis", "Pilates", "Skipping", "Hiking",
-        "Hockey", "Kabaddi", "Bowling"
-    )
-    PrismScreen("Sports & Activity", nav, subtitle = "Ultima Prism activity catalogue") {
+    // The source boAt Crest APK bundles a 119-item multi-device activity catalogue.
+    // These names are reference metadata only; sessionType values are not WA37V1 commands.
+    val activities = remember {
+        listOf(
+            "Walking", "Running", "Cycling", "Skipping", "Badminton", "Basketball",
+            "Football", "Swimming", "Climbing", "Tennis", "Rugby", "Golf", "Yoga",
+            "Dancing", "Baseball", "Elliptical", "Indoor Cycling", "Free Training",
+            "Sailing", "Water Polo", "Other Water Sports", "Paddle Boarding",
+            "Water Skiing", "Kayaking", "Rafting", "Rowing", "Powerboating",
+            "Finswimming", "Diving", "Artistic Swimming", "Snorkeling", "Kitesurfing",
+            "Open Water Swim", "Rock Climbing", "Skateboarding", "Roller Skating",
+            "Parkour", "ATV", "Paragliding", "Triathlon", "Trail Running", "Kabaddi",
+            "Stair Climbing", "Stepper", "Core Training", "Flexibility", "Pilates",
+            "Gymnastics", "Stretching", "Strength", "Cross Training", "Aerobics",
+            "Physical Training", "Wall Ball", "Dumbbells", "Barbell", "Deadlift",
+            "Upper Body", "Sit ups", "Functional Training", "Burpee", "Back",
+            "Lower Body", "Abs", "HIIT", "Indoor Walking", "Indoor Running",
+            "Weightlifting", "Square Dancing", "Belly Dance", "Ballet", "Zumba",
+            "Latin Dance", "Street Dance", "Folk Dance", "Jazz Dance", "Boxing",
+            "Wrestling", "Martial Arts", "Tai Chi", "Muay Thai", "Judo", "Taekwondo",
+            "Karate", "Kickboxing", "Fencing", "Kendo", "Volleyball", "Softball",
+            "Hockey", "Table Tennis", "Cricket", "Handball", "Squash", "Billiards",
+            "Shuttlecock", "Beach Soccer", "Beach Volleyball", "Sepak Takraw",
+            "Bowling", "Ice Skating", "Curling", "Other Winter Sports", "Snowmobile",
+            "Ice Hockey", "Bobsleigh", "Sledding", "Skiing", "Archery", "Darts",
+            "Tug of War", "Hula Hoop", "Kite Flying", "Horse Riding", "Frisbee",
+            "Fishing", "Equestrian Sports", "Athletics", "Auto Racing"
+        )
+    }
+    var search by remember { mutableStateOf("") }
+    val filteredActivities = remember(search) { activities.filter { it.contains(search.trim(), ignoreCase = true) } }
+    PrismScreen("Sports & Activity", nav, subtitle = "boAt Crest reference · 119 activities") {
         GlassCard {
-            PText("Activity modes", PrismType.TitleMd)
-            PText("The Ultima Prism manual lists 700+ activity modes and names the examples below. PRISM shows the documented activity choices, but starting a workout and reading its record still require a verified WA37V1 sport-command mapping.", PrismType.BodyMd, c.onSurfaceVariant)
-            PText("21 documented examples", PrismType.LabelSm, c.primary)
+            PText("Activity catalogue", PrismType.TitleMd)
+            PText("Names are extracted from the supplied boAt Crest APK activity catalogue. Crest supports multiple watch families; this catalogue is not proof that Ultima Prism / WA37V1 can start each mode. PRISM does not send guessed sport commands.", PrismType.BodyMd, c.onSurfaceVariant)
+            PText("${activities.size} source catalogue entries · ${filteredActivities.size} shown", PrismType.LabelSm, c.primary)
         }
-        SectionLabel("Available activity names")
+        PrismTextField(search, { search = it.take(48) }, "Search activities")
+        SectionLabel("Activity names · catalogue only")
         GlassCard(padding = 0.dp) {
-            activities.forEachIndexed { i, activity ->
+            if (filteredActivities.isEmpty()) {
+                PText("No activities match this search.", PrismType.BodyMd, c.onSurfaceVariant)
+            } else filteredActivities.forEachIndexed { i, activity ->
                 if (i > 0) RowDivider()
-                ListRow(null, activity, "Watch command not yet verified") { StatusPill("Not mapped") }
+                ListRow(null, activity, "Reference name · WA37V1 control not verified") { StatusPill("Catalogue") }
             }
         }
         SectionLabel("Workout history")

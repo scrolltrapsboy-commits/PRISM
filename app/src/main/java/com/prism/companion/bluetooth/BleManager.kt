@@ -423,7 +423,9 @@ class BleManager(
                     }
                     if (index > 0 && index % 400 == 0) log("INFO", "Face upload progress: ${index * 100 / packets.size}%")
                 }
-                log("INFO", "Watch acknowledged the complete face file. Check the watch face list.")
+                fileTransferActive = false
+                enqueueUart(g, NordicUartProtocol.selectWatchFace(996))
+                log("INFO", "Watch acknowledged the complete CA3 face upload; activation command queued.")
             } catch (t: Throwable) {
                 log("ERROR", "Face upload failed: ${t.message ?: t::class.java.simpleName}")
             } finally {

@@ -34,6 +34,39 @@ class NordicUartProtocolTests {
         assertEquals(212, parsed.calories)
     }
 
+    @Test fun ca3FaceUploadFramesCarryFaceIdAndExactFileSize() {
+        val size = 565_252
+        val face = ByteArray(size)
+        face[0] = 0x03
+        face[1] = 0x00
+        face[2] = (size and 0xff).toByte()
+        face[3] = ((size shr 8) and 0xff).toByte()
+        face[4] = ((size shr 16) and 0xff).toByte()
+        face[5] = ((size shr 24) and 0xff).toByte()
+        face[6] = 0xE1.toByte()
+        face[7] = 0x60
+        face[0x1C] = 0x70
+        face[0x1D] = 0x01
+        face[0x1E] = 0xC0.toByte()
+        face[0x1F] = 0x01
+
+        val packets = NordicUartProtocol.faceUploadFrames(face)
+        assertEquals((size + 2 + 12 + 145) / 146, packets.size)
+        assertEquals(150, packets.first().size)
+        assertEquals(0x7F, packets.first()[0].toInt() and 0xff)
+        assertEquals(0x02, packets.first()[8].toInt() and 0xff)
+        assertEquals(0x8E, packets.first()[9].toInt() and 0xff)
+        assertEquals(0xE4, packets.first()[12].toInt() and 0xff)
+        assertEquals(0x03, packets.first()[13].toInt() and 0xff)
+        assertEquals(0x04, packets.first()[14].toInt() and 0xff)
+        assertEquals(0xA4, packets.first()[15].toInt() and 0xff)
+    }
+
+    @Test fun ca3FaceUploadRejectsWrongTemplateFamily() {
+        val invalid = ByteArray(64)
+        assertThrows(IllegalArgumentException::class.java) { NordicUartProtocol.faceUploadFrames(invalid) }
+    }
+
     @Test fun malformedFrameIsRejected() {
         assertNull(NordicUartProtocol.parse(byteArrayOf(0x06, 0x80, 0x20, 0x00, 72)))
     }

@@ -1,6 +1,7 @@
 package com.prism.companion
 
 import android.app.Application
+import android.net.Uri
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -25,8 +26,12 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 import java.util.UUID
 import java.io.File
+import java.io.ByteArrayOutputStream
+import java.io.InputStream
+import java.util.zip.ZipFile
 
 class AppViewModel(app: Application) : AndroidViewModel(app) {
+    private val application = app
     private val store = PrismStore(app)
 
     fun log(level: String, message: String) {
@@ -123,6 +128,67 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }.getOrElse {
         log("ERROR", "CA3 template rejected: ${it.message}")
         false
+    }
+
+    /**
+     * Imports either the extracted CA3 template or the official boAt Crest base.apk.
+     * APKs are copied to cache with a strict size limit, then read by ZipFile so we
+     * can seek directly to res/raw/ca3_diy_01.bin without unpacking the whole APK.
+     */
+    fun importCa3TemplateFromUri(uri: Uri): Boolean = runCatching {
+        val sourceFile = File(application.cacheDir, "ca3-template-source.tmp")
+        try {
+            application.contentResolver.openInputStream(uri)?.use { input ->
+                sourceFile.outputStream().use { output ->
+                    val buffer = ByteArray(64 * 1024)
+                    var total = 0L
+                    while (true) {
+                        val count = input.read(buffer)
+                        if (count < 0) break
+                        total += count
+                        require(total <= 250L * 1024L * 1024L) { "Selected file is larger than 250 MB" }
+                        output.write(buffer, 0, count)
+                    }
+                }
+            } ?: throw IllegalArgumentException("Could not open the selected file")
+
+            val header = ByteArray(4)
+            val headerCount = sourceFile.inputStream().use { it.read(header) }
+            val templateBytes = if (headerCount >= 2 && header[0] == 0x50.toByte() && header[1] == 0x4B.toByte()) {
+                ZipFile(sourceFile).use { archive ->
+                    val entry = archive.getEntry("res/raw/ca3_diy_01.bin")
+                        ?: throw IllegalArgumentException("The selected APK does not contain res/raw/ca3_diy_01.bin. Select boAt Crest base.apk.")
+                    archive.getInputStream(entry).use { readCa3TemplateBytes(it) }
+                }
+            } else {
+                sourceFile.inputStream().use { readCa3TemplateBytes(it) }
+            }
+
+            Ca3FaceBuilder.validateTemplate(templateBytes)
+            ca3TemplateFile.writeBytes(templateBytes)
+            ca3TemplateImported = true
+            log("INFO", "Official CA3 template imported and saved privately on this phone")
+            true
+        } finally {
+            sourceFile.delete()
+        }
+    }.getOrElse {
+        log("ERROR", "CA3 template import failed: ${it.message}")
+        false
+    }
+
+    private fun readCa3TemplateBytes(input: InputStream): ByteArray {
+        val output = ByteArrayOutputStream()
+        val buffer = ByteArray(32 * 1024)
+        var total = 0
+        while (true) {
+            val count = input.read(buffer)
+            if (count < 0) break
+            total += count
+            require(total <= 2 * 1024 * 1024) { "CA3 template is unexpectedly large" }
+            output.write(buffer, 0, count)
+        }
+        return output.toByteArray()
     }
     fun createAndUploadFace(imageBytes: ByteArray, brightness: Float = 1f, contrast: Float = 1f, saturation: Float = 1f) {
         if (!ca3TemplateFile.isFile) return log("ERROR", "Import the official CA3 template before creating a photo face")

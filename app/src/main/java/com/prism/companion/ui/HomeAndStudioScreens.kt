@@ -207,8 +207,7 @@ val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.Open
             context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://liquidglassdesign.com/ui")))
         }, kind = ButtonKind.Secondary, icon = PIcon.Language)
         PText("Web galleries are used for visual inspiration. PRISM creates its own WA37V1-compatible CA3 artwork; third-party Wear OS or Zepp face packages cannot be installed on this watch.", PrismType.LabelSm, c.onSurfaceVariant)
-        SectionLabel("Phone preview style only")
-        PillChoice(listOf("Digital", "Analog", "Minimal"), f.style, { vm.faceDraft = f.copy(style = it) })
+        PText("The WA37V1 renders its own clock layout. PRISM only exposes controls that are encoded into the CA3 face file.", PrismType.LabelSm, c.onSurfaceVariant)
         GlassCard {
             PText("Customize surface", PrismType.TitleMd)
             PText("Background palette · preview and generated Liquid Glass face", PrismType.BodyMd, c.onSurfaceVariant)
@@ -266,7 +265,14 @@ val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.Open
             selectedPhotoBytes?.let { vm.createAndUploadFace(it, f.imageBrightness, f.imageContrast, f.imageSaturation) }
             Toast.makeText(context, "Building and transferring your custom CA3 photo face. Check Diagnostics.", Toast.LENGTH_LONG).show()
         }, enabled = canApply && vm.ca3TemplateImported && selectedPhotoBytes != null, icon = PIcon.Watch)
-        PrismButton("Install selected Liquid Glass face", { vm.createAndUploadPresetFace(); Toast.makeText(context, "Generating and transferring selected CA3 face. Check Diagnostics.", Toast.LENGTH_LONG).show() }, enabled = canApply && vm.ca3TemplateImported, icon = PIcon.Watch)
+        PrismButton("Install selected WA37V1 face", {
+            when (f.name) {
+                "Cricket Score" -> vm.createAndUploadCrestFace("cricket_bg_ca3.bmp")
+                "Football Score" -> vm.createAndUploadCrestFace("football_ca3.bmp")
+                else -> vm.createAndUploadPresetFace()
+            }
+            Toast.makeText(context, "Building and transferring the selected WA37V1 CA3 face. Check Diagnostics.", Toast.LENGTH_LONG).show()
+        }, enabled = canApply && vm.ca3TemplateImported, icon = PIcon.Watch)
         PrismButton("Install existing CA3 .bin", { faceFilePicker.launch(arrayOf("application/octet-stream", "application/x-binary", "*/*")) }, enabled = canApply, kind = ButtonKind.Secondary)
     }
 }

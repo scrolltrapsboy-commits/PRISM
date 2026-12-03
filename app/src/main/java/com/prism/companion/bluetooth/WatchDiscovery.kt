@@ -7,24 +7,20 @@ import java.util.UUID
 object WatchDiscovery {
     private val wearableWords = listOf(
         "watch", "smartwatch", "band", "fitness", "wear", "wearable",
-        "galaxy", "gear", "pixel", "apple", "iwatch", "garmin", "fitbit",
-        "amazfit", "zepp", "huawei", "honor", "xiaomi", "mi band", "redmi",
-        "boat", "noise", "fire-boltt", "fireboltt", "fastrack", "realme",
-        "oppo", "oneplus", "vivo", "dizo", "ka ha", "kaha", "prism"
-    )
-
-    private val watchRelevantServices = setOf(
-        Uuids.BATTERY_SERVICE,
-        Uuids.HEART_RATE_SERVICE,
-        Uuids.DEVICE_INFO_SERVICE,
-        Uuids.NORDIC_UART_SERVICE
+        "galaxy watch", "gear", "pixel watch", "apple watch", "iwatch", "garmin",
+        "fitbit", "amazfit", "zepp", "huawei watch", "honor watch", "mi band",
+        "redmi watch", "boat", "noise", "fire-boltt", "fireboltt", "fastrack",
+        "realme watch", "oneplus watch", "dizo", "kaha", "prism"
     )
 
     fun isWatchCandidate(name: String?, services: Set<UUID>): Boolean {
-        if (services.any { it in watchRelevantServices }) return true
+        // Heart Rate and the known WA37V1 UART service are strong wearable signals.
+        if (Uuids.HEART_RATE_SERVICE in services || Uuids.NORDIC_UART_SERVICE in services) return true
         val normalized = name?.trim()?.lowercase(Locale.ROOT).orEmpty()
         if (normalized.isBlank()) return false
-        return wearableWords.any { normalized.contains(it) }
+        // Battery and Device Information alone are common on earbuds and other peripherals.
+        return wearableWords.any { normalized.contains(it) } &&
+            (Uuids.BATTERY_SERVICE in services || Uuids.DEVICE_INFO_SERVICE in services || wearableWords.any { normalized.contains(it) })
     }
 
     fun brandHint(name: String?, manufacturer: String? = null): String {

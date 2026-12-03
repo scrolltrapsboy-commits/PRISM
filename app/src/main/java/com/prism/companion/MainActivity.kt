@@ -2,6 +2,7 @@ package com.prism.companion
 
 import android.graphics.Color
 import android.os.Bundle
+import android.os.Build
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -20,6 +21,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            window.attributes = window.attributes.apply { preferredRefreshRate = 60f }
+        }
         setContent {
             val data by vm.data.collectAsStateWithLifecycle()
             LaunchedEffect(data.darkTheme) {

@@ -112,7 +112,11 @@ fun WatchFacePreview(f: WatchFaceDesign, now: Date, hrText: String, batteryText:
     }
     val ink = if (f.background >= 6) Color(0xFFF5F5F7) else Color(0xFF171717)
     val cal = remember(now) { Calendar.getInstance().apply { time = now } }
-    val time = String.format("%02d:%02d", cal.get(Calendar.HOUR_OF_DAY), cal.get(Calendar.MINUTE))
+    val hour = if (f.use24Hour) cal.get(Calendar.HOUR_OF_DAY) else ((cal.get(Calendar.HOUR) + 11) % 12) + 1
+    val time = if (f.showSeconds) String.format("%02d:%02d:%02d", hour, cal.get(Calendar.MINUTE), cal.get(Calendar.SECOND))
+        else String.format("%02d:%02d", hour, cal.get(Calendar.MINUTE))
+    val accents = listOf(Color(0xFF171717), Color(0xFF4B72C2), Color(0xFF2E8067), Color(0xFF9A6AAB), Color(0xFFB06A43))
+    val accent = accents.getOrElse(f.accent) { accents.first() }
     Box(modifier.fillMaxSize().background(bg), contentAlignment = Alignment.Center) {
         when (f.style) {
             "Analog" -> {
@@ -125,16 +129,16 @@ fun WatchFacePreview(f: WatchFaceDesign, now: Date, hrText: String, batteryText:
                     }
                     val h = ((cal.get(Calendar.HOUR) + cal.get(Calendar.MINUTE) / 60f) * 30) * PI / 180
                     val m = cal.get(Calendar.MINUTE) * 6 * PI / 180
-                    drawLine(ink, ctr, Offset(ctr.x + r * 0.5f * sin(h).toFloat(), ctr.y - r * 0.5f * cos(h).toFloat()), strokeWidth = 9f, cap = StrokeCap.Round)
+                    drawLine(accent, ctr, Offset(ctr.x + r * 0.5f * sin(h).toFloat(), ctr.y - r * 0.5f * cos(h).toFloat()), strokeWidth = 9f, cap = StrokeCap.Round)
                     drawLine(ink, ctr, Offset(ctr.x + r * 0.78f * sin(m).toFloat(), ctr.y - r * 0.78f * cos(m).toFloat()), strokeWidth = 6f, cap = StrokeCap.Round)
                     drawCircle(ink, 8f, ctr)
                 }
                 if (f.showTelemetry) Box(Modifier.fillMaxSize().padding(bottom = bezel * 0.2f), contentAlignment = Alignment.BottomCenter) { PText(cal.get(Calendar.DAY_OF_MONTH).toString().padStart(2, '0'), PrismType.MonoMd, c.onSurfaceVariant) }
             }
-            "Minimal" -> PText(time, PrismType.HeadlineLg, ink)
+            "Minimal" -> PText(time, PrismType.HeadlineLg, accent)
             else -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 if (f.showTelemetry) PText(String.format("%1\$ta · %1\$tb %1\$td", now).uppercase(), PrismType.MonoSm, c.onSurfaceVariant)
-                PText(time, PrismType.DisplayLgMobile, ink)
+                PText(time, PrismType.DisplayLgMobile, accent)
                 if (f.showTelemetry) PText("$hrText · $batteryText", PrismType.MonoSm, ink.copy(alpha = 0.72f))
             }
         }

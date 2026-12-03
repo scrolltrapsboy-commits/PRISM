@@ -155,7 +155,7 @@ object Ca3FaceBuilder {
 
             // Each preset gets a distinct, deterministic glass composition rather than
             // only changing the gradient. These remain lightweight, static CA3 artwork.
-            val pattern = (seed % 6L).toInt()
+            val pattern = (seed % 10L).toInt()
             val detail = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = (0x55 shl 24) or (palette[2] and 0x00FFFFFF)
                 style = Paint.Style.STROKE
@@ -210,12 +210,41 @@ object Ca3FaceBuilder {
                         canvas.drawCircle(d[0], d[1], d[2], softDetail)
                     }
                 }
-                else -> {
+                5 -> {
                     for (i in 0..7) {
                         val x = 24f + i * 44f
                         canvas.drawArc(RectF(x - 38f, 210f, x + 62f, 390f), 205f, 120f, false, detail)
                     }
                     canvas.drawRoundRect(RectF(34f, 300f, 334f, 365f), 30f, 30f, softDetail)
+                }
+                6 -> {
+                    for (i in 0..5) {
+                        val x = -70f + i * 78f
+                        canvas.drawRoundRect(RectF(x, 210f, x + 118f, 420f), 58f, 58f, softDetail)
+                        canvas.drawRoundRect(RectF(x + 10f, 220f, x + 108f, 410f), 48f, 48f, detail)
+                    }
+                }
+                7 -> {
+                    for (i in 0..8) {
+                        val radius = 42f + i * 18f
+                        canvas.drawArc(RectF(184f - radius, 295f - radius, 184f + radius, 295f + radius),
+                            205f + i * 5f, 118f, false, if (i % 2 == 0) detail else softDetail)
+                    }
+                }
+                8 -> {
+                    for (i in 0..5) {
+                        val y = 210f + i * 34f
+                        canvas.drawOval(RectF(-35f + i * 22f, y, 210f + i * 18f, y + 105f), softDetail)
+                        canvas.drawOval(RectF(150f - i * 12f, y + 8f, 390f - i * 14f, y + 112f), detail)
+                    }
+                }
+                else -> {
+                    for (i in 0..10) {
+                        val x = 18f + i * 34f
+                        canvas.drawLine(x, 205f, x + 72f, 430f, if (i % 2 == 0) detail else softDetail)
+                    }
+                    canvas.drawArc(RectF(35f, 245f, 340f, 545f), 190f, 165f, false, detail)
+                    canvas.drawCircle(286f, 250f, 48f, softDetail)
                 }
             }
             // A second offset lens creates a visible refraction/rim highlight at a glance.

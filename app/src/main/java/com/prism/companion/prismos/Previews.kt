@@ -17,6 +17,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.TextStyle
@@ -123,7 +125,25 @@ fun WatchFacePreview(f: WatchFaceDesign, now: Date, hrText: String, batteryText:
     val accent = accents.getOrElse(f.accent) { accents.first() }
     Box(modifier.fillMaxSize().then(if (backgroundBitmap == null) Modifier.background(bg) else Modifier), contentAlignment = Alignment.Center) {
         if (backgroundBitmap != null) {
-            Image(backgroundBitmap.asImageBitmap(), contentDescription = "Selected watch-face photo", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            Image(
+                backgroundBitmap.asImageBitmap(),
+                contentDescription = "Selected watch-face photo",
+                modifier = Modifier.fillMaxSize().graphicsLayer {
+                    scaleX = f.imageZoom.coerceIn(1f, 2.5f)
+                    scaleY = f.imageZoom.coerceIn(1f, 2.5f)
+                    translationX = size.width * f.imageOffsetX.coerceIn(-1f, 1f) * 0.25f
+                    translationY = size.height * f.imageOffsetY.coerceIn(-1f, 1f) * 0.25f
+                },
+                contentScale = ContentScale.Crop,
+                colorFilter = ColorFilter.colorMatrix(
+                    ColorMatrix(floatArrayOf(
+                        f.imageContrast * (0.213f + 0.787f * f.imageSaturation), f.imageContrast * (0.715f - 0.715f * f.imageSaturation), f.imageContrast * (0.072f - 0.072f * f.imageSaturation), 0f, (f.imageBrightness - 1f) * 255f + 128f * (1f - f.imageContrast),
+                        f.imageContrast * (0.213f - 0.213f * f.imageSaturation), f.imageContrast * (0.715f + 0.285f * f.imageSaturation), f.imageContrast * (0.072f - 0.072f * f.imageSaturation), 0f, (f.imageBrightness - 1f) * 255f + 128f * (1f - f.imageContrast),
+                        f.imageContrast * (0.213f - 0.213f * f.imageSaturation), f.imageContrast * (0.715f - 0.715f * f.imageSaturation), f.imageContrast * (0.072f + 0.928f * f.imageSaturation), 0f, (f.imageBrightness - 1f) * 255f + 128f * (1f - f.imageContrast),
+                        0f, 0f, 0f, 1f, 0f
+                    ))
+                )
+            )
         }
         when (f.style) {
             "Analog" -> {

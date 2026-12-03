@@ -5,6 +5,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import android.widget.Toast
 import android.content.Intent
 import android.graphics.BitmapFactory
+import android.graphics.Bitmap
 import android.net.Uri
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.background
@@ -33,6 +34,8 @@ import com.prism.companion.navigation.Routes
 import com.prism.companion.prismos.*
 import com.prism.companion.storage.AppearancePreset
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 // 6 ─────────────────────────────────────────────────── Home dashboard
 @Composable
@@ -118,22 +121,23 @@ fun FaceStudioScreen(vm: AppViewModel, nav: Nav) {
     val s by vm.bleState.collectAsStateWithLifecycle()
     val d by vm.data.collectAsStateWithLifecycle()
     val caps by vm.capabilities.collectAsStateWithLifecycle()
-    val now by rememberNow(vm.faceDraft.showSeconds)
     val f = vm.faceDraft
     val prismVerified = s.protocolReady && s.profile == DeviceProfile.KAHA_WA37V1_CANDIDATE
     val canApply = caps.firstOrNull { it.id == CapabilityId.WATCH_FACE_TRANSFER }?.usable == true
     val context = LocalContext.current
     var selectedPhotoBytes by remember { mutableStateOf<ByteArray?>(null) }
-    val photoPreviewBitmap = remember(selectedPhotoBytes) {
-        selectedPhotoBytes?.let { bytes ->
-            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
-            var sample = 1
-            while (bounds.outWidth / sample > 736 || bounds.outHeight / sample > 896) sample *= 2
-            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply {
-                inSampleSize = sample
-                inPreferredConfig = android.graphics.Bitmap.Config.ARGB_8888
-            })
+    val photoPreviewBitmap by produceState<Bitmap?>(initialValue = null, key1 = selectedPhotoBytes) {
+        value = withContext(Dispatchers.IO) {
+            selectedPhotoBytes?.let { bytes ->
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+                var sample = 1
+                while (bounds.outWidth / sample > 736 || bounds.outHeight / sample > 896) sample *= 2
+                BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply {
+                    inSampleSize = sample
+                    inPreferredConfig = Bitmap.Config.ARGB_8888
+                })
+            }
         }
     }
     DisposableEffect(photoPreviewBitmap) {
@@ -175,7 +179,7 @@ fun FaceStudioScreen(vm: AppViewModel, nav: Nav) {
                     .clip(PrismShapes.Lg)
                     .background(Color.White)
             ) {
-                WatchFacePreview(f, now, vm.heartRate(s, d).text("bpm", "— bpm"), vm.battery(s, d).text("%", "—"), 240.dp, backgroundBitmap = photoPreviewBitmap)
+                LiveWatchFacePreview(f, vm.heartRate(s, d).text("bpm", "— bpm"), vm.battery(s, d).text("%", "—"), 240.dp, backgroundBitmap = photoPreviewBitmap)
             }
         }
         PText("On-phone preview using the phone clock.", PrismType.LabelSm, c.onSurfaceVariant, align = TextAlign.Center, modifier = Modifier.fillMaxWidth())

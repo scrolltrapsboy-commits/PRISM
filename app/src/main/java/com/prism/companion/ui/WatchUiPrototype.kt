@@ -19,6 +19,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.prism.companion.AppViewModel
+import com.prism.companion.capabilities.DeviceProfile
 import com.prism.companion.designsystem.*
 import com.prism.companion.navigation.Nav
 import com.prism.companion.prismos.BootAnimationPreview
@@ -35,11 +36,16 @@ fun WatchUiPrototypeScreen(vm: AppViewModel, nav: Nav) {
     val c = Prism.colors
     val s by vm.bleState.collectAsStateWithLifecycle()
     val d by vm.data.collectAsStateWithLifecycle()
+    val prismVerified = s.protocolReady && s.profile == DeviceProfile.KAHA_WA37V1_CANDIDATE
     val now by rememberNow()
     var page by remember { mutableIntStateOf(0) }
     var boot by remember { mutableStateOf(false) }
     val hr = vm.heartRate(s, d).text("bpm", "— bpm"); val bat = vm.battery(s, d).text("%", "—")
-    PrismScreen("PRISM OS Watch UI", nav, subtitle = "Prototype · not installed on the watch") {
+    PrismScreen("PRISM OS Watch UI", nav, subtitle = "Prototype · not installed on the watch", showPrismStudio = prismVerified) {
+        if (!prismVerified) {
+            UnavailableBanner("This PRISM OS prototype is available only after the WA37V1 command handshake is verified.")
+            return@PrismScreen
+        }
         UnavailableBanner("This is a design prototype rendered on your phone. It does not represent firmware running on the watch. Sample items (weather, alarms, notifications) are placeholders.")
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Space.Sm)) {
             pages.forEachIndexed { i, p ->

@@ -129,7 +129,11 @@ fun FaceStudioScreen(vm: AppViewModel, nav: Nav) {
             PText("Customize surface", PrismType.TitleMd)
             PText("Dial background", PrismType.BodyMd, c.onSurfaceVariant)
             Row(horizontalArrangement = Arrangement.spacedBy(Space.Md)) {
-                listOf(c.surfaceLowest, c.surfaceLow, c.surfaceHigh).forEachIndexed { i, col ->
+                listOf(
+                    Color(0xFFFFFFFF), Color(0xFFF0F3F7), Color(0xFFDCEBE8), Color(0xFFD9DEE5),
+                    Color(0xFFE8E4F2), Color(0xFFE3EDF4), Color(0xFF17191E), Color(0xFF101C2C),
+                    Color(0xFF26282C), Color(0xFF0B1020),
+                ).forEachIndexed { i, col ->
                     Box(Modifier.size(32.dp).clip(CircleShape).background(col).border(if (f.background == i) 2.dp else 1.dp, if (f.background == i) c.primary else c.outlineVariant, CircleShape).clickable { vm.faceDraft = f.copy(background = i) })
                 }
             }

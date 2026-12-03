@@ -131,7 +131,7 @@ fun ProfileScreen(vm: AppViewModel, nav: Nav) {
                     runCatching { AppUpdater.checkLatest(activity) }
                         .onSuccess { found ->
                             updateInfo = found
-                            updateStatus = if (found == null) "No signed release is published yet. Complete the one-time signing setup and publish a version tag to enable in-app updates." else "Version ${found.versionName} is available."
+                            updateStatus = if (found == null) "No signed release is available yet. This is a GitHub setup step, not an app error: add the four PRISM_RELEASE signing secrets in the repository, then publish a v1.0.x tag. Open the setup guide below for the exact Windows and GitHub steps." else "Version ${found.versionName} is available."
                         }
                         .onFailure { updateStatus = "Update check failed: ${it.message}" }
                     updateChecking = false

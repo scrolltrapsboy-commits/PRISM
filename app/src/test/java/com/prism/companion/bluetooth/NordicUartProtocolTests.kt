@@ -67,6 +67,17 @@ class NordicUartProtocolTests {
         assertThrows(IllegalArgumentException::class.java) { NordicUartProtocol.faceUploadFrames(invalid) }
     }
 
+    @Test fun selectingUploadedFaceUsesDocumentedFaceIdPayload() {
+        assertArrayEquals(
+            byteArrayOf(0x02, 0x8F.toByte(), 0x06, 0x00, 0xE4.toByte(), 0x03),
+            NordicUartProtocol.selectWatchFace(996),
+        )
+    }
+
+    @Test fun faceSelectionRejectsOutOfRangeIds() {
+        assertThrows(IllegalArgumentException::class.java) { NordicUartProtocol.selectWatchFace(65536) }
+    }
+
     @Test fun malformedFrameIsRejected() {
         assertNull(NordicUartProtocol.parse(byteArrayOf(0x06, 0x80, 0x20, 0x00, 72)))
     }

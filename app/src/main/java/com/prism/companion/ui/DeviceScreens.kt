@@ -229,6 +229,27 @@ fun SyncScreen(vm: AppViewModel, nav: Nav) {
         }
         PrismButton("Synchronize Now", { vm.syncNow() }, icon = PIcon.Sync, enabled = s.isConnected)
         if (!s.isConnected) PrismButton("Reconnect", { s.address?.let { a -> vm.connect(com.prism.companion.bluetooth.ScanDevice(a, s.name, 0, emptySet())) } ?: nav.go(Routes.FIND_WATCH) }, kind = ButtonKind.Secondary)
+        SectionLabel("WA37V1 command controls")
+        GlassCard {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                PText("Nordic UART", PrismType.TitleMd)
+                StatusPill(if (s.protocolReady) "Verified" else if (Uuids.NORDIC_UART_SERVICE in s.services) "Handshake pending" else "Not detected", if (s.protocolReady) Tone.Success else Tone.Neutral)
+            }
+            PText("These controls use the documented WA37V1 command channel. They stay disabled until the watch acknowledges the connection handshake.", PrismType.BodyMd, c.onSurfaceVariant)
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.Sm)) {
+                PrismButton("Sync time", { vm.setWatchTime() }, Modifier.weight(1f), icon = PIcon.Sync, enabled = s.protocolReady)
+                PrismButton("Vibrate", { vm.vibrateWatch() }, Modifier.weight(1f), icon = PIcon.Bell, enabled = s.protocolReady, kind = ButtonKind.Secondary)
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.Sm)) {
+                PrismButton("Start heart rate", { vm.startLiveHeartRate() }, Modifier.weight(1f), enabled = s.protocolReady, kind = ButtonKind.Secondary)
+                PrismButton("Start steps", { vm.startLiveSteps() }, Modifier.weight(1f), enabled = s.protocolReady, kind = ButtonKind.Secondary)
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.Sm)) {
+                PrismButton("Stop HR", { vm.stopLiveHeartRate() }, Modifier.weight(1f), enabled = s.protocolReady, kind = ButtonKind.Secondary)
+                PrismButton("Stop steps", { vm.stopLiveSteps() }, Modifier.weight(1f), enabled = s.protocolReady, kind = ButtonKind.Secondary)
+            }
+            PrismButton("Send test notification", { vm.sendTestNotification() }, enabled = s.protocolReady, kind = ButtonKind.Secondary)
+        }
         SectionLabel("Last data received")
         GlassCard(padding = 0.dp) {
             ListRow(PIcon.Battery, "Battery level", s.battery?.let { "$it% · ${formatTime(s.batteryReadAt)}" } ?: "No value received") { StatusPill(if (s.battery != null) "Verified" else "None", if (s.battery != null) Tone.Success else Tone.Neutral) }

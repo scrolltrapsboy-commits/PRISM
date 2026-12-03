@@ -123,6 +123,8 @@ class BleManager(
             override fun onScanResult(callbackType: Int, result: ScanResult) {
                 val name = result.scanRecord?.deviceName ?: runCatching { result.device.name }.getOrNull()
                 val uuids = result.scanRecord?.serviceUuids?.map { it.uuid }?.toSet().orEmpty()
+                // The default list is watch-only: hide phones, computers, audio devices and unrelated BLE peripherals.
+                if (!WatchDiscovery.isWatchCandidate(name, uuids)) return
                 val dev = ScanDevice(result.device.address, name, result.rssi, uuids)
                 scope.launch {
                     _state.update { s ->

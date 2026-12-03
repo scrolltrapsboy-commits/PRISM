@@ -3,6 +3,8 @@ package com.prism.companion.ui
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import android.widget.Toast
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -120,6 +122,9 @@ fun FaceStudioScreen(vm: AppViewModel, nav: Nav) {
     val prismVerified = s.protocolReady && s.profile == DeviceProfile.KAHA_WA37V1_CANDIDATE
     val canApply = caps.firstOrNull { it.id == CapabilityId.WATCH_FACE_TRANSFER }?.usable == true
     val context = LocalContext.current
+    var photoBrightness by remember { mutableFloatStateOf(1f) }
+    var photoContrast by remember { mutableFloatStateOf(1f) }
+    var photoSaturation by remember { mutableFloatStateOf(1f) }
     val faceFilePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             val bytes = runCatching { context.contentResolver.openInputStream(uri)?.use { it.readBytes() } }.getOrNull()
@@ -140,8 +145,8 @@ fun FaceStudioScreen(vm: AppViewModel, nav: Nav) {
         if (uri != null) {
             val bytes = runCatching { context.contentResolver.openInputStream(uri)?.use { it.readBytes() } }.getOrNull()
             if (bytes != null) {
-                vm.createAndUploadFace(bytes)
-                Toast.makeText(context, "Custom face creation started. Check Diagnostics for transfer progress.", Toast.LENGTH_LONG).show()
+                vm.createAndUploadFace(bytes, photoBrightness, photoContrast, photoSaturation)
+                Toast.makeText(context, "Building your CA3 face and starting watch transfer. Check Diagnostics for progress.", Toast.LENGTH_LONG).show()
             } else Toast.makeText(context, "Could not read the selected image.", Toast.LENGTH_LONG).show()
         }
     }
@@ -161,6 +166,10 @@ fun FaceStudioScreen(vm: AppViewModel, nav: Nav) {
         }
         PText("On-phone preview using the phone clock.", PrismType.LabelSm, c.onSurfaceVariant, align = TextAlign.Center, modifier = Modifier.fillMaxWidth())
         WatchFaceCatalog(f) { preset -> vm.faceDraft = f.copy(name = preset.name, style = preset.style, background = preset.background, showTelemetry = true) }
+        PrismButton("Browse web watch-face artwork", {
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.freewatchfaces.com/compatibility-checker")))
+        }, kind = ButtonKind.Secondary, icon = PIcon.Globe)
+        PText("Choose boAt-compatible image artwork in the browser, download it, then use Create from photo below.", PrismType.LabelSm, c.onSurfaceVariant)
         PillChoice(listOf("Digital", "Analog", "Minimal"), f.style, { vm.faceDraft = f.copy(style = it) })
         GlassCard {
             PText("Customize surface", PrismType.TitleMd)
@@ -182,7 +191,7 @@ fun FaceStudioScreen(vm: AppViewModel, nav: Nav) {
                 PText("Show seconds", PrismType.TitleMd); PrismToggle(f.showSeconds, { vm.faceDraft = f.copy(showSeconds = it) })
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                PText("24-hour clock", PrismType.TitleMd); PrismToggle(f.use24Hour, { vm.faceDraft = f.copy(use24Hour = it) })
+                PText("24-hour clock", PrismType.TitleMd); PrismToggle(f.use24Hour, { vm.faceDraft = f.copy(use24Hour = it); if (prismVerified) vm.setWatchClockFormat(it) })
             }
             PText("Accent colour", PrismType.BodyMd, c.onSurfaceVariant)
             Row(horizontalArrangement = Arrangement.spacedBy(Space.Md)) {
@@ -190,6 +199,10 @@ fun FaceStudioScreen(vm: AppViewModel, nav: Nav) {
                     Box(Modifier.size(30.dp).clip(CircleShape).background(col).border(if (f.accent == i) 3.dp else 1.dp, if (f.accent == i) c.primary else c.outlineVariant, CircleShape).clickable { vm.faceDraft = f.copy(accent = i) })
                 }
             }
+            SectionLabel("Photo tuning · applied to the installed face")
+            LabeledSlider("Brightness", "${(photoBrightness * 100).toInt()}%", photoBrightness, 0.5f..1.5f) { photoBrightness = it }
+            LabeledSlider("Contrast", "${(photoContrast * 100).toInt()}%", photoContrast, 0.5f..1.5f) { photoContrast = it }
+            LabeledSlider("Saturation", "${(photoSaturation * 100).toInt()}%", photoSaturation, 0f..2f) { photoSaturation = it }
             PrismTextField(f.name, { vm.faceDraft = f.copy(name = it.take(32)) }, "Design name")
         }
         GlassCard {
@@ -200,11 +213,13 @@ fun FaceStudioScreen(vm: AppViewModel, nav: Nav) {
             PText("Import res/raw/ca3_diy_01.bin extracted from your official boAt Crest APK once. The app keeps it privately on this phone and uses it to build photo faces.", PrismType.BodyMd, c.onSurfaceVariant)
             PrismButton("Import CA3 template", { templatePicker.launch(arrayOf("*/*")) }, kind = ButtonKind.Secondary)
         }
-        if (!canApply) UnavailableBanner("Connect to a WA37V1 and wait for its Nordic UART handshake before installing a face. Saved designs remain on this phone.")
+        if (!canApply) UnavailableBanner("Connect to a WA37V1 and wait for its Nordic UART handshake before installing a face.")
+        else if (!vm.ca3TemplateImported) UnavailableBanner("Import the CA3 template once to enable generated liquid-glass faces and custom photo faces.")
         Row(horizontalArrangement = Arrangement.spacedBy(Space.Md)) {
             PrismButton("Save Favourite", { vm.saveFace(true) }, Modifier.weight(1f), icon = PIcon.Heart, kind = ButtonKind.Secondary)
             PrismButton("Create from photo", { imagePicker.launch(arrayOf("image/*")) }, Modifier.weight(1f), icon = PIcon.Sync, enabled = canApply && vm.ca3TemplateImported)
         }
+        PrismButton("Install selected Liquid Glass face", { vm.createAndUploadPresetFace(); Toast.makeText(context, "Generating and transferring selected CA3 face. Check Diagnostics.", Toast.LENGTH_LONG).show() }, enabled = canApply && vm.ca3TemplateImported, icon = PIcon.Watch)
         PrismButton("Install existing CA3 .bin", { faceFilePicker.launch(arrayOf("application/octet-stream", "application/x-binary", "*/*")) }, enabled = canApply, kind = ButtonKind.Secondary)
     }
 }

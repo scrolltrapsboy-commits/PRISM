@@ -116,6 +116,7 @@ fun HomeScreen(vm: AppViewModel, nav: Nav) {
             val recent = d.logs.takeLast(2).reversed()
             if (recent.isEmpty()) ListRow(PIcon.Sync, "No activity yet", "Events appear here after you connect or sync.")
             else recent.forEach { ListRow(PIcon.Sync, it.message, "${formatTime(it.time)} · ${it.level}", onClick = { nav.go(Routes.DIAGNOSTICS) }); RowDivider() }
+            ListRow(PIcon.Call, "Phone & Calling", "Dialer, contacts and Bluetooth calling setup", onClick = { nav.go(Routes.CALLING) }); RowDivider()
             ListRow(PIcon.Palette, "Appearance Studio", "Theme and glass tuning", onClick = { nav.go(Routes.APPEARANCE) })
             if (prismVerified) {
                 RowDivider()

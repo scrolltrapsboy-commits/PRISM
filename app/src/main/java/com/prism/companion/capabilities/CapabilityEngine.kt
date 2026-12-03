@@ -27,6 +27,7 @@ data class Observed(
     val batteryRead: Boolean = false,
     val heartRateSeen: Boolean = false,
     val deviceInfoRead: Boolean = false,
+    val protocolHandshake: Boolean = false,
 )
 
 enum class DeviceProfile(val label: String) {
@@ -61,8 +62,13 @@ object CapabilityEngine {
             std(CapabilityId.DEVICE_INFO, "Device information", Uuids.DEVICE_INFO_SERVICE, o.deviceInfoRead),
             Capability(
                 CapabilityId.NORDIC_UART, "Nordic UART link",
-                if (o.servicesDiscovered && Uuids.NORDIC_UART_SERVICE in o.services) SupportLevel.AVAILABLE else if (o.servicesDiscovered) SupportLevel.UNSUPPORTED else SupportLevel.UNKNOWN,
-                "Service presence only. Command set is undocumented; no writes are sent."
+                when {
+                    o.protocolHandshake -> SupportLevel.VERIFIED
+                    o.servicesDiscovered && Uuids.NORDIC_UART_SERVICE in o.services -> SupportLevel.AVAILABLE
+                    o.servicesDiscovered -> SupportLevel.UNSUPPORTED
+                    else -> SupportLevel.UNKNOWN
+                },
+                if (o.protocolHandshake) "WA37V1 command handshake acknowledged." else "Service detected; complete the documented command handshake to verify."
             ),
             Capability(CapabilityId.STEPS, "Steps", unknownData, "No documented characteristic."),
             Capability(CapabilityId.SLEEP, "Sleep", unknownData, "No documented characteristic."),
@@ -71,7 +77,7 @@ object CapabilityEngine {
             Capability(CapabilityId.WATCH_FACE_TRANSFER, "Watch-face transfer", SupportLevel.UNSUPPORTED, NO_PROTOCOL),
             Capability(CapabilityId.BOOT_ANIMATION_TRANSFER, "Boot-animation transfer", SupportLevel.UNSUPPORTED, NO_PROTOCOL),
             Capability(CapabilityId.FIRMWARE_UPDATE, "Firmware update", SupportLevel.UNSUPPORTED, "No verified update mechanism."),
-            Capability(CapabilityId.PRISM_OS_HANDSHAKE, "PRISM OS handshake", SupportLevel.UNSUPPORTED, "A Bluetooth name is not proof of PRISM OS."),
+            Capability(CapabilityId.PRISM_OS_HANDSHAKE, "WA37V1 command handshake", if (o.protocolHandshake) SupportLevel.VERIFIED else if (o.servicesDiscovered && Uuids.NORDIC_UART_SERVICE in o.services) SupportLevel.AVAILABLE else if (o.servicesDiscovered) SupportLevel.UNSUPPORTED else SupportLevel.UNKNOWN, if (o.protocolHandshake) "Documented WA37V1 handshake acknowledged by the watch." else "Not verified yet; a device name alone is not proof."),
         )
     }
 

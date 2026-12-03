@@ -15,6 +15,8 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
@@ -34,6 +36,9 @@ import com.prism.companion.designsystem.*
 import com.prism.companion.navigation.Nav
 import com.prism.companion.navigation.Routes
 import com.prism.companion.prismos.*
+import com.prism.companion.live.PrismLiveData
+import com.prism.companion.live.LiveMatch
+import com.prism.companion.live.WeatherNow
 import com.prism.companion.storage.AppearancePreset
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
@@ -103,6 +108,7 @@ fun HomeScreen(vm: AppViewModel, nav: Nav) {
             TelemetryTile(PIcon.Heart, "Heart rate", hr.text("bpm", "No reading"), Modifier.weight(1f), hr.isDemo, { nav.go(Routes.HEALTH) })
             TelemetryTile(PIcon.Fire, "Calories", kcal.text("kcal", "Not supported"), Modifier.weight(1f), kcal.isDemo, { nav.go(Routes.HEALTH) })
         }
+        PrismLivePanel()
         SectionLabel("Recent device activity")
         GlassCard(padding = 0.dp) {
             val recent = d.logs.takeLast(2).reversed()
@@ -406,5 +412,79 @@ private fun ThemeCard(title: String, sub: String, dark: Boolean, selected: Boole
     Column(modifier.clip(PrismShapes.Md).background(bg).border(if (selected) 2.dp else 1.dp, if (selected) c.primary else c.outlineVariant, PrismShapes.Md).clickable(onClick = onClick).padding(Space.Md), verticalArrangement = Arrangement.spacedBy(Space.Xs)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { PIconView(PIcon.Palette, fg, 20.dp); if (selected) PIconView(PIcon.CheckCircle, fg, 18.dp) }
         PText(title, PrismType.TitleMd, fg); PText(sub, PrismType.LabelSm, fg.copy(alpha = 0.7f))
+    }
+}
+
+/** Live weather and score cards use public feeds; no demo scores are shown. */
+@Composable
+private fun PrismLivePanel() {
+    var city by remember { mutableStateOf("") }
+    var weather by remember { mutableStateOf<WeatherNow?>(null) }
+    var weatherError by remember { mutableStateOf<String?>(null) }
+    var matches by remember { mutableStateOf<List<LiveMatch>>(emptyList()) }
+    var scoresError by remember { mutableStateOf<String?>(null) }
+    var loadingWeather by remember { mutableStateOf(false) }
+    var loadingScores by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+
+    LaunchedEffect(Unit) {
+        loadingScores = true
+        runCatching { PrismLiveData.scores() }
+            .onSuccess { matches = it; scoresError = if (it.isEmpty()) "No current matches returned by the provider." else null }
+            .onFailure { scoresError = "Live scores are temporarily unavailable." }
+        loadingScores = false
+    }
+
+    SectionLabel("Weather")
+    GlassCard {
+        PText("Local forecast", PrismType.TitleMd)
+        OutlinedTextField(value = city, onValueChange = { city = it },
+            modifier = Modifier.fillMaxWidth(), label = { Text("Enter your city") }, singleLine = true)
+        Button(onClick = {
+            scope.launch {
+                loadingWeather = true
+                weatherError = null
+                runCatching { PrismLiveData.weather(city) }
+                    .onSuccess { weather = it }
+                    .onFailure { weatherError = it.message ?: "Weather is unavailable." }
+                loadingWeather = false
+            }
+        }, enabled = city.trim().length >= 2 && !loadingWeather) {
+            Text(if (loadingWeather) "Loading…" else "Get weather")
+        }
+        weather?.let {
+            PText("${it.city} · ${it.temperatureC}°C · ${it.condition}", PrismType.TitleMd)
+            PText("Feels like ${it.feelsLikeC}°C · Humidity ${it.humidity}% · Wind ${it.windKph} km/h", PrismType.LabelSm)
+        }
+        weatherError?.let { PText(it, PrismType.LabelSm, Prism.colors.error) }
+        PText("Weather is fetched from Open-Meteo for the city you enter. No GPS permission is needed.", PrismType.LabelSm, Prism.colors.onSurfaceVariant)
+    }
+
+    SectionLabel("Live sports scores")
+    GlassCard {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            PText("Cricket & football", PrismType.TitleMd)
+            Button(onClick = {
+                scope.launch {
+                    loadingScores = true
+                    runCatching { PrismLiveData.scores() }
+                        .onSuccess { matches = it; scoresError = if (it.isEmpty()) "No current matches returned by the provider." else null }
+                        .onFailure { scoresError = "Live scores are temporarily unavailable." }
+                    loadingScores = false
+                }
+            }, enabled = !loadingScores) { Text(if (loadingScores) "Refreshing…" else "Refresh") }
+        }
+        if (matches.isEmpty()) PText(scoresError ?: "Loading live fixtures…", PrismType.LabelSm, Prism.colors.onSurfaceVariant)
+        else matches.forEach { match ->
+            Column(Modifier.fillMaxWidth().padding(vertical = 7.dp)) {
+                PText("${match.sport} · ${match.competition}", PrismType.LabelSm, Prism.colors.onSurfaceVariant)
+                PText("${match.home}  ${match.homeScore}", PrismType.BodyMd)
+                PText("${match.away}  ${match.awayScore}", PrismType.BodyMd)
+                PText(match.status, PrismType.LabelSm, Prism.colors.primary)
+            }
+            RowDivider()
+        }
+        scoresError?.let { PText(it, PrismType.LabelSm, Prism.colors.onSurfaceVariant) }
+        PText("Scores come from public ESPN feeds. Match coverage and refresh frequency depend on the provider.", PrismType.LabelSm, Prism.colors.onSurfaceVariant)
     }
 }

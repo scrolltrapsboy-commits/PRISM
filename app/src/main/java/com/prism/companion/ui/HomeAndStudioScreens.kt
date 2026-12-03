@@ -203,6 +203,17 @@ val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.Open
         }
         PText("On-phone preview using the phone clock.", PrismType.LabelSm, c.onSurfaceVariant, align = TextAlign.Center, modifier = Modifier.fillMaxWidth())
         WatchFaceCatalog(f) { preset -> vm.faceDraft = f.copy(name = preset.name, style = preset.style, background = preset.background, showTelemetry = true) }
+        PrismButton("Open official boAt Cloud Watch Faces", {
+            val launch = context.packageManager.getLaunchIntentForPackage("com.coveiot.android.boat")
+            if (launch != null) {
+                context.startActivity(launch)
+                Toast.makeText(context, "Open My Watch → Change Watch Face in boAt Crest.", Toast.LENGTH_LONG).show()
+            } else {
+                Toast.makeText(context, "Install boAt Crest to access its authenticated cloud watch-face catalogue.", Toast.LENGTH_LONG).show()
+                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=com.coveiot.android.boat")))
+            }
+        }, kind = ButtonKind.Secondary, icon = PIcon.Language)
+        PText("Official cloud catalogue opens in boAt Crest because its face library is tied to your Crest account session. PRISM does not extract or reuse private login tokens.", PrismType.LabelSm, c.onSurfaceVariant)
         PrismButton("Explore Liquid Glass design inspiration", {
             context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://liquidglassdesign.com/ui")))
         }, kind = ButtonKind.Secondary, icon = PIcon.Language)

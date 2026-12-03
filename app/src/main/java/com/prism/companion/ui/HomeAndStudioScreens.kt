@@ -170,10 +170,11 @@ fun FaceStudioScreen(vm: AppViewModel, nav: Nav) {
             context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.freewatchfaces.com/compatibility-checker")))
         }, kind = ButtonKind.Secondary, icon = PIcon.Language)
         PText("Choose boAt-compatible image artwork in the browser, download it, then use Create from photo below.", PrismType.LabelSm, c.onSurfaceVariant)
+        SectionLabel("Phone preview layout only")
         PillChoice(listOf("Digital", "Analog", "Minimal"), f.style, { vm.faceDraft = f.copy(style = it) })
         GlassCard {
             PText("Customize surface", PrismType.TitleMd)
-            PText("Dial background", PrismType.BodyMd, c.onSurfaceVariant)
+            PText("Preview background · phone only", PrismType.BodyMd, c.onSurfaceVariant)
             Row(horizontalArrangement = Arrangement.spacedBy(Space.Md)) {
                 listOf(
                     Color(0xFFFFFFFF), Color(0xFFF0F3F7), Color(0xFFDCEBE8), Color(0xFFD9DEE5),
@@ -185,13 +186,13 @@ fun FaceStudioScreen(vm: AppViewModel, nav: Nav) {
             }
             RowDivider()
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                PText("Show date & telemetry", PrismType.TitleMd); PrismToggle(f.showTelemetry, { vm.faceDraft = f.copy(showTelemetry = it) })
+                PText("Preview date & telemetry", PrismType.TitleMd); PrismToggle(f.showTelemetry, { vm.faceDraft = f.copy(showTelemetry = it) })
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                PText("Show seconds", PrismType.TitleMd); PrismToggle(f.showSeconds, { vm.faceDraft = f.copy(showSeconds = it) })
+                PText("Preview seconds", PrismType.TitleMd); PrismToggle(f.showSeconds, { vm.faceDraft = f.copy(showSeconds = it) })
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                PText("24-hour clock", PrismType.TitleMd); PrismToggle(f.use24Hour, { vm.faceDraft = f.copy(use24Hour = it); if (prismVerified) vm.setWatchClockFormat(it) })
+                PText("24-hour clock · watch", PrismType.TitleMd); PrismToggle(f.use24Hour, { vm.faceDraft = f.copy(use24Hour = it); if (prismVerified) vm.setWatchClockFormat(it) })
             }
             PText("Accent colour", PrismType.BodyMd, c.onSurfaceVariant)
             Row(horizontalArrangement = Arrangement.spacedBy(Space.Md)) {

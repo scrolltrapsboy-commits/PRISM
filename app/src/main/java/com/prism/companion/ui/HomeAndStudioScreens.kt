@@ -115,7 +115,7 @@ fun FaceStudioScreen(vm: AppViewModel, nav: Nav) {
     val s by vm.bleState.collectAsStateWithLifecycle()
     val d by vm.data.collectAsStateWithLifecycle()
     val caps by vm.capabilities.collectAsStateWithLifecycle()
-    val now by rememberNow()
+    val now by rememberNow(vm.faceDraft.showSeconds)
     val f = vm.faceDraft
     val prismVerified = s.protocolReady && s.profile == DeviceProfile.KAHA_WA37V1_CANDIDATE
     val canApply = caps.firstOrNull { it.id == CapabilityId.WATCH_FACE_TRANSFER }?.usable == true

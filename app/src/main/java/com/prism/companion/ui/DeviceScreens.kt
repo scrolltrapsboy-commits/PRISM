@@ -16,6 +16,7 @@ import androidx.compose.material3.TextButton
 import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.prism.companion.AppViewModel
+import com.prism.companion.notifications.MusicSessionBridge
 import com.prism.companion.bluetooth.LinkState
 import com.prism.companion.bluetooth.Uuids
 import com.prism.companion.bluetooth.WatchDiscovery
@@ -164,6 +165,7 @@ fun HealthScreen(vm: AppViewModel, nav: Nav) {
     val d by vm.data.collectAsStateWithLifecycle()
     val caps by vm.dashboardCapabilities.collectAsStateWithLifecycle()
     val hr = vm.heartRate(s, d); val steps = vm.steps(s, d); val kcal = vm.calories(s, d)
+    val music by MusicSessionBridge.state.collectAsStateWithLifecycle()
     PrismScreen("Health Dashboard", nav, trailing = { PText("Sports", PrismType.LabelLg, modifier = Modifier.clickable { nav.go(Routes.SPORTS) }.padding(Space.Sm)) }) {
         if (!s.isConnected && !d.demoMode) UnavailableBanner("Connect a smartwatch to build a dashboard from its detected features.")
         if (d.demoMode && !s.isConnected) UnavailableBanner("Demo mode: every value on this screen is sample data, not from a watch.")
@@ -231,6 +233,21 @@ fun HealthScreen(vm: AppViewModel, nav: Nav) {
                     if (index > 0) RowDivider()
                     ListRow(null, cap.title, cap.note) { StatusPill("Available", Tone.Success) }
                 }
+            }
+        }
+        SectionLabel("Phone music control")
+        GlassCard {
+            PText(if (music.available) music.title.ifBlank { "Media session connected" } else "No active music player", PrismType.TitleMd)
+            if (music.artist.isNotBlank()) PText(music.artist, PrismType.BodyMd, c.onSurfaceVariant)
+            PText(
+                if (music.available) "Controls the active music app on your phone. Enable PRISM notification access in Notifications Centre if playback is not detected."
+                else "Grant PRISM notification access, then start playback in Spotify, YouTube Music or another media app.",
+                PrismType.LabelSm, c.onSurfaceVariant
+            )
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.Sm)) {
+                PrismButton("Previous", { MusicSessionBridge.previous() }, Modifier.weight(1f), kind = ButtonKind.Secondary, enabled = music.available)
+                PrismButton(if (music.playing) "Pause" else "Play", { MusicSessionBridge.playPause() }, Modifier.weight(1f), enabled = music.available)
+                PrismButton("Next", { MusicSessionBridge.next() }, Modifier.weight(1f), kind = ButtonKind.Secondary, enabled = music.available)
             }
         }
     }

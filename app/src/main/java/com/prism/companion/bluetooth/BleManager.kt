@@ -75,9 +75,9 @@ object BlePermissions {
 }
 
 /**
- * Real Android BLE client. All state mutation happens on [scope]'s dispatcher (Main) because
- * framework callbacks are re-posted onto it. Only standard read / notify operations are issued;
- * nothing is ever written to the Nordic UART characteristic.
+ * Real Android BLE client. State mutation is serialized on the main dispatcher.
+ * Standard SIG characteristics are read/notified; WA37V1 Nordic UART writes are enabled only
+ * after the documented command handshake. No Realtek DFU or destructive factory commands exist here.
  */
 @SuppressLint("MissingPermission")
 class BleManager(

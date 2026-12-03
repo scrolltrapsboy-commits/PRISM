@@ -61,14 +61,26 @@ val PrismFacePresets = listOf(
     FacePreset("Moonlit Lagoon", "Minimal", 8, "Quiet aqua glow beneath translucent layers"),
     FacePreset("Titanium Wave", "Digital", 3, "Brushed titanium with fluid silver waves"),
     FacePreset("Holo Spectrum", "Digital", 1, "Holographic color bands with glass depth"),
+    FacePreset("Prismatic Veil", "Digital", 12, "Layered iridescent glass with spectral edges"),
+    FacePreset("Obsidian Ripple", "Minimal", 9, "Dark liquid-metal ripples and polished highlights"),
+    FacePreset("Aurora Cathedral", "Analog", 10, "Tall aurora ribbons with crystalline refraction"),
+    FacePreset("Satin Titanium", "Minimal", 14, "Satin metal gradients with a precision glass dial"),
+    FacePreset("Iris Mirage", "Digital", 15, "Iridescent iris rings and translucent depth"),
+    FacePreset("Blue Hour", "Digital", 11, "Twilight blue haze with floating luminous arcs"),
+    FacePreset("Liquid Onyx", "Analog", 9, "Glossy black stone with a fluid glass lens"),
+    FacePreset("Aurora Petals", "Minimal", 2, "Translucent petal geometry in cool green light"),
+    FacePreset("Copper Nebula", "Digital", 6, "Copper stardust and smoked champagne glass"),
+    FacePreset("Polar Refraction", "Digital", 3, "Ice-blue refracted planes and frosted layers"),
+    FacePreset("Violet Circuit", "Digital", 4, "Violet neon traces beneath a clear glass surface"),
+    FacePreset("Pearl Current", "Minimal", 11, "Pearlescent flowing bands with soft aqua reflections"),
 )
 
 /** On-phone preset gallery. Selecting a preset changes the editable draft only. */
 @Composable
 fun WatchFaceCatalog(current: WatchFaceDesign, onSelect: (FacePreset) -> Unit) {
     Column {
-        PText("44 installable signature faces", PrismType.TitleMd)
-        PText("44 original CA3-ready designs, including new liquid-glass palettes and depth patterns. Select one and install it on your WA37V1 watch.", PrismType.LabelSm)
+        PText("56 installable signature faces", PrismType.TitleMd)
+        PText("56 original CA3-ready designs, including new liquid-glass palettes and depth patterns. Select one and install it on your WA37V1 watch.", PrismType.LabelSm)
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 8.dp)) {
             PrismFacePresets.forEach { preset ->
                 GlassCard(

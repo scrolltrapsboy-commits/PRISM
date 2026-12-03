@@ -246,12 +246,12 @@ val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.Open
         GlassCard {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 PText("Official CA3 engine", PrismType.TitleMd)
-                StatusPill(if (vm.ca3TemplateImported) "Built-in · Ready" else "Preparing…", if (vm.ca3TemplateImported) Tone.Success else Tone.Warning)
+                StatusPill(if (vm.ca3TemplateImported) "Auto-detected · Ready" else "Crest needed", if (vm.ca3TemplateImported) Tone.Success else Tone.Warning)
             }
-            PText("The official boAt WA37V1 CA3 template is bundled inside PRISM and prepared automatically. No boAt Crest APK, manual file import or internet connection is required.", PrismType.BodyMd, c.onSurfaceVariant)
+            PText("PRISM automatically checks for the official WA37V1 CA3 template inside the installed boAt Crest app, validates it and saves it privately. You do not need to browse for or import a file.", PrismType.BodyMd, c.onSurfaceVariant)
         }
         if (!canApply) UnavailableBanner("Connect to a WA37V1 and wait for its Nordic UART handshake before installing a face.")
-        else if (!vm.ca3TemplateImported) UnavailableBanner("PRISM is preparing its built-in CA3 template. Wait a moment, then install your selected face.")
+        else if (!vm.ca3TemplateImported) UnavailableBanner("Install or update the official boAt Crest app, then reopen PRISM. PRISM will look for its CA3 template automatically; no manual file import is needed.")
         Row(horizontalArrangement = Arrangement.spacedBy(Space.Md)) {
             PrismButton("Save Favourite", { vm.saveFace(true) }, Modifier.weight(1f), icon = PIcon.Heart, kind = ButtonKind.Secondary)
             PrismButton("Create from photo", { imagePicker.launch(arrayOf("image/*")) }, Modifier.weight(1f), icon = PIcon.Sync, enabled = canApply && vm.ca3TemplateImported)
